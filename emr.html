@@ -247,7 +247,7 @@ table.mar td{text-align:center}table.mar td:first-child{text-align:left}
   <button class="tb" onclick="go('s_board','수술')"><i style="background:#c8312b">OR</i>수술 현황</button>
   <button class="tb" onclick="openImport()"><i style="background:#0e7c7b">⇪</i>데이터 불러오기</button>
   <div class="sep"></div>
-  <button class="tb" id="achaBtn" onclick="toggleAcha()" style="border-color:#d9b840;background:linear-gradient(#fffdf0,#fdf4cf);font-weight:600"><i style="background:#b8860b;font-size:10px">🔔</i>아차 <span id="achaBadge" class="flag f-org" style="display:none;margin-left:2px">0</span></button>
+  <button class="tb" id="achaBtn" onclick="toggleAcha()" style="border-color:#0063C6;background:linear-gradient(#e8f0fb,#c8dcf5);font-weight:600"><i style="background:#0063C6;font-size:10px">🔔</i>아차 <span id="achaBadge" class="flag f-org" style="display:none;margin-left:2px">0</span></button>
   <div style="margin-left:auto" class="mut">F2 저장 · F8 처방전송 · F9 시간 진행 · Esc 닫기</div>
 </div>
 <div class="banner" id="banner"></div>
@@ -1508,25 +1508,26 @@ renderAll();
 </script>
 
 <style>
-.acha-badge{display:inline-block;min-width:14px;height:14px;line-height:14px;padding:0 3px;background:#c8312b;color:#fff;border-radius:7px;font-size:9px;font-weight:700;text-align:center;margin-left:3px;vertical-align:middle;cursor:pointer;user-select:none}
-.acha-badge:hover{background:#a02020}
-.acha-badge.open{outline:2px solid #c8312b;outline-offset:1px}
-.acha-popover{position:fixed;z-index:85;background:#fff;border:1px solid #c8a020;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,.2);width:310px;font-size:11.5px;color:#1d2631;max-height:420px;display:flex;flex-direction:column}
-.acha-popover-arr{position:absolute;top:-6px;left:16px;width:11px;height:11px;background:#c8a020;transform:rotate(45deg);border-left:1px solid #c8a020;border-top:1px solid #c8a020}
-.acha-popover-hd{background:linear-gradient(#c8a020,#a07010);color:#fff;padding:5px 10px;border-radius:3px 3px 0 0;display:flex;align-items:center;gap:5px;font-weight:600;flex-shrink:0}
+.acha-badge{display:inline-block;min-width:14px;height:14px;line-height:14px;padding:0 3px;background:#0063C6;color:#fff;border-radius:7px;font-size:9px;font-weight:700;text-align:center;margin-left:3px;vertical-align:middle;cursor:pointer;user-select:none}
+.acha-badge:hover{background:#004fa3}
+.acha-badge.open{outline:2px solid #0063C6;outline-offset:1px}
+.acha-popover{position:fixed;z-index:85;background:#fff;border:1px solid #0063C6;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,.2);width:310px;font-size:11.5px;color:#1d2631;max-height:420px;display:flex;flex-direction:column}
+.acha-popover-arr{position:absolute;top:-6px;left:16px;width:11px;height:11px;background:#0063C6;transform:rotate(45deg);border-left:1px solid #0063C6;border-top:1px solid #0063C6}
+.acha-popover-hd{background:#0A1A3C;color:#fff;padding:5px 10px;border-radius:3px 3px 0 0;display:flex;align-items:center;gap:5px;font-weight:600;flex-shrink:0}
 .acha-popover-bd{overflow-y:auto;flex:1}
-.acha-pitem{padding:8px 10px;border-bottom:1px solid #f0e8c0}
+.acha-pitem{padding:8px 10px;border-bottom:1px solid #d0dce8}
 .acha-pitem:last-child{border-bottom:none}
 .acha-pitem-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:3px}
-.acha-pitem-sug{background:#fffef0;border:1px solid #e8d890;border-radius:3px;padding:4px 7px;font-size:11px;line-height:1.5;color:#5a4a10;margin:4px 0}
-.acha-pitem-consult{background:#fff4f3;border:1px solid #f0c3c0;border-radius:3px;padding:4px 7px;font-size:11px;color:#9b2520;margin:4px 0}
+.acha-pitem-sug{background:#f0f5fc;border:1px solid #aac4e8;border-radius:3px;padding:4px 7px;font-size:11px;line-height:1.5;color:#0a2a5a;margin:4px 0}
+.acha-pitem-consult{background:#fff0f5;border:1px solid #E4007C;border-radius:3px;padding:4px 7px;font-size:11px;color:#a0004a;margin:4px 0}
 .acha-pitem-acts{display:flex;gap:5px;margin-top:5px;align-items:center;flex-wrap:wrap}
 .acha-pitem-acts button{font:inherit;font-size:10.5px;padding:2px 8px;border-radius:2px;cursor:pointer;border:1px solid #b8c3d0;background:#fff}
 .acha-pitem-acts button:hover{background:#eaf2fc}
 .acha-pitem-acts button.ap-confirm{border-color:#2e8b57;color:#2e8b57}
+.acha-pitem-acts button.ap-modify{border-color:#0063C6;color:#0063C6}
 .acha-pitem-acts button.ap-exclude{border-color:#c8312b;color:#c8312b}
 .acha-reason-input{width:100%;font:inherit;font-size:11px;border:1px solid #b8c3d0;padding:3px 6px;border-radius:2px;margin-top:4px;display:none}
-.acha-popover-ft{padding:4px 10px;border-top:1px solid #e8d890;font-size:10px;color:#9a8030;background:#fdf8e8;border-radius:0 0 3px 3px;flex-shrink:0}
+.acha-popover-ft{padding:4px 10px;border-top:1px solid #c0d0e4;font-size:10px;color:#5a6e82;background:#f0f4f8;border-radius:0 0 3px 3px;flex-shrink:0}
 </style>
 <script>
 const ACHA_API = "http://localhost:8000";
@@ -1550,9 +1551,9 @@ async function toggleAcha() {
   achaActive = !achaActive;
   const btn = document.getElementById("achaBtn");
   btn.style.background = achaActive
-    ? "linear-gradient(#fdf4a0,#f0d020)"
-    : "linear-gradient(#fffdf0,#fdf4cf)";
-  btn.style.borderColor = achaActive ? "#a07010" : "#d9b840";
+    ? "linear-gradient(#c8dcf5,#90b8e8)"
+    : "linear-gradient(#e8f0fb,#c8dcf5)";
+  btn.style.borderColor = achaActive ? "#004fa3" : "#0063C6";
 
   if (achaActive) {
     toast("아차 활성화 — AI 분석 중…");
@@ -1651,9 +1652,14 @@ function showAchaPopover(anchor, items, type) {
   pop.innerHTML = `
     <div class="acha-popover-arr"></div>
     <div class="acha-popover-hd">
-      <span>🔔 아차</span>
-      <span style="font-size:10.5px;opacity:.85;font-weight:400">${label} · ${items.length}건</span>
-      <span onclick="hideAchaPopover()" style="margin-left:auto;cursor:pointer;opacity:.8;font-weight:400">✕</span>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:5px">
+          <span>🔔 아차</span>
+          <span style="font-size:10.5px;opacity:.85;font-weight:400">${label} · ${items.length}건</span>
+        </div>
+        <div style="font-size:9.5px;opacity:.65;font-weight:400;margin-top:1px">놓치기 전에, 아차</div>
+      </div>
+      <span onclick="hideAchaPopover()" style="margin-left:8px;cursor:pointer;opacity:.8;font-weight:400;flex-shrink:0">✕</span>
     </div>
     <div class="acha-popover-bd" id="achaPopoverBd">
       ${items.map((item, idx) => _renderPopoverItem(item, idx, type)).join("")}
@@ -1674,7 +1680,9 @@ function _renderPopoverItem(item, idx, type) {
   if (item._status !== "pending") {
     const done = item._status === "confirmed"
       ? (item._is_preop ? "✅ 계획 확정됨" : "✅ 확인됨")
-      : `❌ 제외됨 · ${item._note||""}`;
+      : item._status === "modified"
+        ? `✏️ 수정됨 · ${item._note||""}`
+        : `❌ 제외됨 · ${item._note||""}`;
     return `<div class="acha-pitem" style="opacity:.5;color:#637083">${done} · 환자 ${item.patient_id}</div>`;
   }
   const eName = item.electrolyte_name || (item.potassium_value != null ? "K" : null);
@@ -1702,8 +1710,13 @@ function _renderPopoverItem(item, idx, type) {
       : ""}
     <div class="acha-pitem-acts">
       <button class="ap-confirm" onclick="achaPopAct('${type}',${idx},'confirmed')">${item._is_preop ? "✅ 계획 확정" : "✅ 확인"}</button>
+      ${item._is_preop ? `<button class="ap-modify" onclick="achaPopToggleModify('${type}',${idx})">✏️ 수정</button>` : ""}
       <button class="ap-exclude" onclick="achaPopToggleExclude('${type}',${idx})">❌ 제외</button>
     </div>
+    ${item._is_preop ? `<input class="acha-reason-input" id="amodify_${type}_${idx}"
+      placeholder="수정 내용 입력 후 Enter"
+      maxlength="80"
+      onkeydown="if(event.key==='Enter')achaPopConfirmModify('${type}',${idx})">` : ""}
     <input class="acha-reason-input" id="areason_${type}_${idx}"
       placeholder="제외 사유 입력 후 Enter"
       maxlength="40"
@@ -1716,6 +1729,25 @@ function achaPopAct(type, idx, status) {
   arr[idx]._status = status;
   _refreshPopoverBd(type, arr);
   toast(status === "confirmed" ? "✅ 확인 처리됨" : "처리됨");
+}
+
+function achaPopToggleModify(type, idx) {
+  const inp = document.getElementById(`amodify_${type}_${idx}`);
+  if (!inp) return;
+  const isHidden = inp.style.display !== "block";
+  inp.style.display = isHidden ? "block" : "none";
+  if (isHidden) inp.focus();
+}
+
+function achaPopConfirmModify(type, idx) {
+  const inp = document.getElementById(`amodify_${type}_${idx}`);
+  const note = inp.value.trim();
+  if (!note) { inp.style.border = "1px solid #c8312b"; inp.focus(); return; }
+  const arr = type === "postop" ? achaData.postop : achaData.preop;
+  arr[idx]._status = "modified";
+  arr[idx]._note = note;
+  _refreshPopoverBd(type, arr);
+  toast("✏️ 수정됨");
 }
 
 function achaPopToggleExclude(type, idx) {
