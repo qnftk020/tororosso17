@@ -263,31 +263,6 @@ table.mar td{text-align:center}table.mar td:first-child{text-align:left}
     <div class="tabs" id="tabs"></div>
     <div class="content" id="content"></div>
   </div>
-  <!-- 아차 플러그인 패널 -->
-  <div id="achaPanel" style="display:none;width:400px;border-left:2px solid #c8a020;background:#fffef8;flex-direction:column;min-height:0;overflow:hidden">
-    <div style="background:linear-gradient(#c8a020,#a07010);color:#fff;padding:5px 10px;display:flex;align-items:center;gap:6px;flex-shrink:0">
-      <span style="font-weight:700;font-size:13px">🔔 아차</span>
-      <span style="font-size:10.5px;opacity:.85">놓친 검사 제안 플러그인</span>
-      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
-        <label style="display:flex;align-items:center;gap:4px;font-size:10.5px;cursor:pointer;opacity:.9">
-          <input type="checkbox" id="achaAI" style="cursor:pointer"> AI 제안
-        </label>
-        <button onclick="loadAchaPreop();loadAchaPostop()" style="font:inherit;font-size:10.5px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.2);color:#fff;padding:1px 7px;border-radius:2px;cursor:pointer">새로고침</button>
-        <span onclick="toggleAcha()" style="cursor:pointer;font-size:14px;opacity:.8">✕</span>
-      </div>
-    </div>
-    <!-- 탭 -->
-    <div style="display:flex;border-bottom:1px solid #e8d890;background:#fdf8e8;flex-shrink:0">
-      <div class="acha-tab on" data-tab="preop" onclick="switchAchaTab('preop')" style="padding:5px 14px;cursor:pointer;font-size:11.5px;border-right:1px solid #e8d890">Pre-op <span id="preopCnt" style="background:#d9822b;color:#fff;border-radius:8px;padding:0 5px;font-size:10px;display:none">0</span></div>
-      <div class="acha-tab" data-tab="postop" onclick="switchAchaTab('postop')" style="padding:5px 14px;cursor:pointer;font-size:11.5px">Post-op <span id="postopCnt" style="background:#2e8b57;color:#fff;border-radius:8px;padding:0 5px;font-size:10px;display:none">0</span></div>
-    </div>
-    <!-- 탭 콘텐츠 -->
-    <div id="achaPreop" class="acha-view" style="flex:1;overflow-y:auto;padding:0"></div>
-    <div id="achaPostop" class="acha-view" style="display:none;flex:1;overflow-y:auto;padding:0"></div>
-    <div style="padding:4px 8px;background:#fdf8e8;border-top:1px solid #e8d890;font-size:10px;color:#9a8030;flex-shrink:0">
-      읽기 전용 — EMR을 바꾸지 않음 · 오더·판단은 의료진이 직접
-    </div>
-  </div>
 </div>
 <div class="status"><span>● 서버 연결 정상</span><span>DB: 운영</span><span id="stPt"></span><span id="stPend"></span><span id="stMsg"></span><span class="r">참고 목업 v0.3 · 2026-12-16</span></div>
 <div class="modal-bg" id="cdss"><div class="modal"><div class="mh">CDSS 처방 점검 결과 <span style="margin-left:auto;cursor:pointer" onclick="closeM()">✕</span></div><div class="mb" id="cdssBody"></div><div class="mf" id="cdssFoot"></div></div></div>
@@ -1532,382 +1507,281 @@ window.addEventListener("resize",()=>{if(S.view==="view"||S.view==="n_vs")drawVS
 renderAll();
 </script>
 
-<!-- ===== 아차 플러그인 ===== -->
-<!-- 보류 사유 모달 -->
-<div id="achaDeferModal" style="display:none;position:fixed;inset:0;background:rgba(20,30,45,.35);align-items:center;justify-content:center;z-index:60">
-  <div style="width:360px;background:#fff;border:1px solid #6c7f99;box-shadow:0 8px 30px rgba(0,0,0,.3)">
-    <div style="background:linear-gradient(#c8a020,#a07010);color:#fff;padding:6px 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center">
-      <span>보류 사유</span>
-      <span onclick="document.getElementById('achaDeferModal').style.display='none'" style="cursor:pointer;opacity:.8">✕</span>
-    </div>
-    <div style="padding:14px 16px">
-      <div style="font-size:11.5px;color:#33404f;margin-bottom:10px">사유를 하나 선택하세요. 선택한 사유는 처리 기록에 남습니다.</div>
-      <div id="achaDeferChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
-      <input id="achaDeferOther" type="text" placeholder="직접 입력 (40자 이내)" maxlength="40"
-        style="display:none;width:100%;font:inherit;font-size:11.5px;border:1px solid #b8c3d0;padding:4px 7px;border-radius:2px;margin-top:4px">
-    </div>
-    <div style="padding:8px 12px;border-top:1px solid #dfe4ea;display:flex;gap:6px;justify-content:flex-end;background:#f6f8fb">
-      <button onclick="document.getElementById('achaDeferModal').style.display='none'"
-        style="font:inherit;font-size:11.5px;border:1px solid #9aaac0;background:linear-gradient(#fff,#e8edf3);padding:3px 12px;border-radius:2px;cursor:pointer">취소</button>
-      <button id="achaDeferConfirm"
-        style="font:inherit;font-size:11.5px;border:1px solid #9aaac0;background:linear-gradient(#c8a020,#a07010);color:#fff;padding:3px 12px;border-radius:2px;cursor:pointer">보류로 처리</button>
-    </div>
-  </div>
-</div>
 <style>
-.acha-reason-chip{display:inline-block;border:1px solid #b9c8dc;border-radius:10px;padding:4px 12px;font-size:11.5px;background:#fff;cursor:pointer;color:#33404f}
-.acha-reason-chip:hover{background:#eaf2fc}
-.acha-reason-chip.on{background:#c8a020;color:#fff;border-color:#a07010;font-weight:600}
-.acha-tab{color:#7a6020}
-.acha-tab.on{background:#fff;color:#5a4010;font-weight:700;border-bottom:2px solid #c8a020}
-.acha-item{padding:7px 10px;border-bottom:1px solid #f0e8c0;background:#fff;font-size:11.5px}
-.acha-item:hover{background:#fffdf0}
-.acha-item .pid{font-weight:700;color:#2a3f5c}
-.acha-item .ev{color:#637083;font-size:10.5px}
-.acha-item .rule{font-size:10.5px;color:#9a8030;margin-top:2px}
-.acha-item .acts{margin-top:5px;display:flex;gap:4px}
-.acha-item .acts button{font:inherit;font-size:10.5px;padding:2px 8px;border-radius:2px;cursor:pointer;border:1px solid #b8c3d0;background:#fff}
-.acha-item .acts button:hover{background:#eaf2fc}
-.acha-item .acts button.confirm{border-color:#2e8b57;color:#2e8b57}
-.acha-item .acts button.defer{border-color:#c8312b;color:#c8312b}
-.acha-item.done{opacity:.5;text-decoration:line-through}
-.acha-stat{border:1px solid #e8d890;border-radius:4px;padding:8px 10px;margin-bottom:8px;background:#fff}
-.acha-stat .label{font-size:11px;color:#7a6020;margin-bottom:4px}
-.acha-stat .bar-wrap{height:8px;background:#f0e8c0;border-radius:4px;overflow:hidden;margin:3px 0}
-.acha-stat .bar-fill{height:100%;border-radius:4px;background:#c8312b;transition:width .4s}
-.acha-spin{padding:40px;text-align:center;color:#9a8030;font-size:11.5px}
-.acha-suggest{border:1px solid #e8d890;border-radius:4px;padding:8px 10px;margin-bottom:8px;background:#fff;font-size:11.5px}
-.acha-suggest .suggest-text{color:#1d2631;margin:4px 0;line-height:1.5}
-.acha-suggest .draft{background:#f4f7fb;border:1px solid #dfe4ea;border-radius:3px;padding:5px 7px;font-size:11px;white-space:pre-wrap;margin-top:4px;color:#33404f}
+.acha-badge{display:inline-block;min-width:14px;height:14px;line-height:14px;padding:0 3px;background:#c8312b;color:#fff;border-radius:7px;font-size:9px;font-weight:700;text-align:center;margin-left:3px;vertical-align:middle;cursor:pointer;user-select:none}
+.acha-badge:hover{background:#a02020}
+.acha-badge.open{outline:2px solid #c8312b;outline-offset:1px}
+.acha-popover{position:fixed;z-index:85;background:#fff;border:1px solid #c8a020;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,.2);width:310px;font-size:11.5px;color:#1d2631;max-height:420px;display:flex;flex-direction:column}
+.acha-popover-arr{position:absolute;top:-6px;left:16px;width:11px;height:11px;background:#c8a020;transform:rotate(45deg);border-left:1px solid #c8a020;border-top:1px solid #c8a020}
+.acha-popover-hd{background:linear-gradient(#c8a020,#a07010);color:#fff;padding:5px 10px;border-radius:3px 3px 0 0;display:flex;align-items:center;gap:5px;font-weight:600;flex-shrink:0}
+.acha-popover-bd{overflow-y:auto;flex:1}
+.acha-pitem{padding:8px 10px;border-bottom:1px solid #f0e8c0}
+.acha-pitem:last-child{border-bottom:none}
+.acha-pitem-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:3px}
+.acha-pitem-sug{background:#fffef0;border:1px solid #e8d890;border-radius:3px;padding:4px 7px;font-size:11px;line-height:1.5;color:#5a4a10;margin:4px 0}
+.acha-pitem-consult{background:#fff4f3;border:1px solid #f0c3c0;border-radius:3px;padding:4px 7px;font-size:11px;color:#9b2520;margin:4px 0}
+.acha-pitem-acts{display:flex;gap:5px;margin-top:5px;align-items:center;flex-wrap:wrap}
+.acha-pitem-acts button{font:inherit;font-size:10.5px;padding:2px 8px;border-radius:2px;cursor:pointer;border:1px solid #b8c3d0;background:#fff}
+.acha-pitem-acts button:hover{background:#eaf2fc}
+.acha-pitem-acts button.ap-confirm{border-color:#2e8b57;color:#2e8b57}
+.acha-pitem-acts button.ap-exclude{border-color:#c8312b;color:#c8312b}
+.acha-reason-input{width:100%;font:inherit;font-size:11px;border:1px solid #b8c3d0;padding:3px 6px;border-radius:2px;margin-top:4px;display:none}
+.acha-popover-ft{padding:4px 10px;border-top:1px solid #e8d890;font-size:10px;color:#9a8030;background:#fdf8e8;border-radius:0 0 3px 3px;flex-shrink:0}
 </style>
 <script>
 const ACHA_API = "http://localhost:8000";
-let achaState = { items: [], processed: [], tab: "pending", loading: false };
 
-function toggleAcha() {
-  const panel = document.getElementById("achaPanel");
-  const isOpen = panel.style.display === "flex";
-  panel.style.display = isOpen ? "none" : "flex";
-  if (!isOpen) { loadAchaPreop(); loadAchaPostop(); }
-}
+/* ===== 아차 플러그인 — 코치마크 모드 ===== */
+let achaActive = false;
+let achaData = { preop: [], postop: [] };
 
-function switchAchaTab(tab) {
-  achaState.tab = tab;
-  document.querySelectorAll(".acha-tab").forEach(el => el.classList.remove("on"));
-  document.querySelector(`.acha-tab[data-tab="${tab}"]`).classList.add("on");
-  document.querySelectorAll(".acha-view").forEach(el => el.style.display = "none");
-  if (tab === "pending") document.getElementById("achaPending").style.display = "block";
-  else if (tab === "rate") { document.getElementById("achaRate").style.display = "block"; renderAchaRate(); }
-  else if (tab === "suggest") { document.getElementById("achaSuggest").style.display = "block"; renderAchaSuggest(); }
-  else if (tab === "preop") { document.getElementById("achaPreop").style.display = "block"; loadAchaPreop(); }
-  else if (tab === "postop") { document.getElementById("achaPostop").style.display = "block"; loadAchaPostop(); }
-}
-
-function getActivePacks() {
-  return ["R1","R2","R3"].filter(id => document.getElementById("pack"+id)?.checked);
-}
-
-async function loadAcha() {
-  const packs = getActivePacks();
-  if (!packs.length) { renderPending([]); return; }
-  document.getElementById("achaPending").innerHTML = '<div class="acha-spin">불러오는 중…</div>';
-  try {
-    const res = await fetch(`${ACHA_API}/api/pending?packs=${packs.join(",")}`);
-    const data = await res.json();
-    achaState.items = data.items.map(i => ({...i, _status: "pending"}));
-    achaState.processed = [];
-    renderPending(achaState.items);
-    // 비율도 같이 로드
-    const rateRes = await fetch(`${ACHA_API}/api/rate?packs=${packs.join(",")}`);
-    achaState.rates = (await rateRes.json()).rates;
-    if (achaState.tab === "rate") renderAchaRate();
-  } catch(e) {
-    document.getElementById("achaPending").innerHTML = '<div class="acha-spin" style="color:#c8312b">서버 연결 실패<br><small>python -m uvicorn api.main:app --reload --port 8000</small></div>';
-  }
-}
-
-function renderPending(items) {
-  const el = document.getElementById("achaPending");
-  const cnt = items.filter(i => i._status === "pending").length;
-  document.getElementById("pendingCnt").textContent = cnt;
-  document.getElementById("achaBadge").style.display = cnt > 0 ? "inline" : "none";
-  document.getElementById("achaBadge").textContent = cnt;
-  if (!items.length) { el.innerHTML = '<div class="acha-spin">확인 필요 항목 없음</div>'; return; }
-  el.innerHTML = items.map((item, idx) => `
-    <div class="acha-item${item._status !== "pending" ? " done" : ""}" id="aitem${idx}">
-      <div>
-        <span class="pid">환자 ${item.patient_id}</span>
-        <span class="flag f-${item.pack_id==="R1"?"org":item.pack_id==="R2"?"blu":"grn"}" style="margin-left:5px">${item.pack_id}</span>
-      </div>
-      <div class="ev">${item.trigger_event} → <b>${item.hours_elapsed}시간</b> 경과 · ${item.expected_test} 미측정</div>
-      <div class="rule">📋 ${item.applied_rule}</div>
-      ${item._status !== "pending" ? `<div style="color:#7a8594;font-size:10.5px;margin-top:3px">${item._status === "confirmed" ? "✅ 확인됨" : "⏸ 보류"}</div>` : `
-      <div class="acts">
-        <button class="confirm" onclick="achaAction(${idx},'confirmed')">✅ 확인</button>
-        <button class="defer" onclick="achaDefer(${idx})">⏸ 보류</button>
-      </div>`}
-    </div>`).join("");
-}
-
-function achaAction(idx, status) {
-  achaState.items[idx]._status = status;
-  renderPending(achaState.items);
-}
-
-function achaDefer(idx) {
-  const reasons = ["다른 경로로 이미 처리", "임상적으로 불필요", "담당이 아님", "기타"];
-  const modal = document.getElementById("achaDeferModal");
-  const chips = document.getElementById("achaDeferChips");
-  chips.innerHTML = reasons.map(r =>
-    `<span class="acha-reason-chip" onclick="selectDeferReason(this,'${r}')">${r}</span>`
-  ).join("");
-  document.getElementById("achaDeferOther").style.display = "none";
-  document.getElementById("achaDeferOther").value = "";
-  document.getElementById("achaDeferConfirm").onclick = () => {
-    const selected = chips.querySelector(".acha-reason-chip.on");
-    if (!selected) return;
-    const reason = selected.textContent === "기타"
-      ? (document.getElementById("achaDeferOther").value.trim() || "기타")
-      : selected.textContent;
-    achaState.items[idx]._status = "deferred";
-    achaState.items[idx]._deferReason = reason;
-    modal.style.display = "none";
-    renderPending(achaState.items);
-  };
-  modal.style.display = "flex";
-}
-
-function selectDeferReason(el, reason) {
-  document.querySelectorAll(".acha-reason-chip").forEach(c => c.classList.remove("on"));
-  el.classList.add("on");
-  document.getElementById("achaDeferOther").style.display = reason === "기타" ? "block" : "none";
-}
-
-function renderAchaRate() {
-  const el = document.getElementById("achaRate");
-  if (!achaState.rates?.length) { el.innerHTML = '<div class="acha-spin">확인 필요 탭을 먼저 열어주세요</div>'; return; }
-  el.innerHTML = achaState.rates.map(r => `
-    <div class="acha-stat">
-      <div class="label"><b>${r.pack_id}</b> · ${r.name}</div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:#33404f">
-        <span>대상 ${r.total}건</span>
-        <span style="color:#c8312b;font-weight:700">놓친 검사 ${(r.missing_rate*100).toFixed(1)}%</span>
-      </div>
-      <div class="bar-wrap"><div class="bar-fill" style="width:${r.missing_rate*100}%"></div></div>
-      <div style="font-size:10.5px;color:#637083">측정 ${r.measured}건 · 미측정 ${r.missing}건</div>
-    </div>`).join("") +
-    `<div style="font-size:10.5px;color:#9a8030;margin-top:4px">놓친 검사 비율에는 임상적으로 필요 없어 생략한 경우가 섞여 있으므로 잘못된 진료의 비율로 읽지 않는다.</div>`;
-}
-
-async function renderAchaSuggest() {
-  const el = document.getElementById("achaSuggest");
-  const pending = achaState.items.filter(i => i._status === "pending");
-  if (!pending.length) { el.innerHTML = '<div class="acha-spin">확인 필요 항목 없음</div>'; return; }
-  if (achaState.processed.length) { _renderSuggestItems(el, achaState.processed); return; }
-  el.innerHTML = '<div class="acha-spin">템플릿 기반 제안 표시 중…<br><small>(AI 에이전트는 아래 버튼으로 실행)</small></div>';
-  setTimeout(() => { achaState.processed = pending; _renderSuggestItems(el, pending); }, 300);
-}
-
-function _renderSuggestItems(el, items) {
-  el.innerHTML = `
-    <div style="padding:6px 8px;background:#fdf8e8;border-bottom:1px solid #e8d890;display:flex;align-items:center;justify-content:space-between;font-size:11px">
-      <span style="color:#7a6020">AI 에이전트 (Layer 2·3)</span>
-      <button onclick="runAchaAI()" style="font:inherit;font-size:10.5px;padding:2px 8px;border:1px solid #c8a020;background:#fff;border-radius:2px;cursor:pointer;color:#7a4000">▶ AI 제안 생성</button>
-    </div>` +
-    items.map((item, idx) => `
-    <div class="acha-suggest">
-      <div><span class="flag f-${item.pack_id==="R1"?"org":item.pack_id==="R2"?"blu":"grn"}">${item.pack_id}</span> <b>환자 ${item.patient_id}</b></div>
-      <div class="suggest-text">💡 ${item.suggestion_text || item.suggestion}</div>
-      ${item.request_draft ? `<div class="draft">[요청 초안]\n${item.request_draft}</div>` : ""}
-      ${item.routing_reason ? `<div style="font-size:10.5px;color:#637083;margin-top:3px">${item.needs_consult?"🏥 협진 고려 → "+item.consult_dept+" · ":""}${item.routing_reason}</div>` : ""}
-    </div>`).join("");
-}
-
-async function runAchaAI() {
-  const el = document.getElementById("achaSuggest");
-  const pending = achaState.items.filter(i => i._status === "pending");
-  el.querySelector("button")?.setAttribute("disabled", true);
-  const spinner = document.createElement("div");
-  spinner.className = "acha-spin";
-  spinner.textContent = "Layer 2: 제안 생성 중…";
-  el.prepend(spinner);
-  try {
-    const s2 = await fetch(`${ACHA_API}/api/suggest`, {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({items: pending})
-    });
-    const s2d = await s2.json();
-    spinner.textContent = "Layer 3: 협진 라우팅 판단 중…";
-    const s3 = await fetch(`${ACHA_API}/api/route`, {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({items: s2d.items})
-    });
-    const s3d = await s3.json();
-    achaState.processed = s3d.items;
-    spinner.remove();
-    _renderSuggestItems(el, achaState.processed);
-  } catch(e) {
-    spinner.textContent = "AI 호출 실패: " + e.message;
-  }
-}
-
-/* ===== Pre-op / Post-op ===== */
-let preopItems = [], postopItems = [];
-
-/* 액션 태그 뱃지 */
 const ACTION_TAG_LABEL = {
-  plan_lab:   {text:"계획", color:"#d9822b"},
-  stat_lab:   {text:"신속검사", color:"#c8312b"},
-  repeat_lab: {text:"반복측정", color:"#1f5fbf"},
-  consult_req:{text:"협진", color:"#2e8b57"},
-  tbd:        {text:"미정", color:"#7a8594"},
+  plan_lab:   {text:"계획",    color:"#d9822b"},
+  stat_lab:   {text:"신속검사",color:"#c8312b"},
+  repeat_lab: {text:"반복측정",color:"#1f5fbf"},
+  consult_req:{text:"협진",   color:"#2e8b57"},
+  tbd:        {text:"미정",   color:"#7a8594"},
 };
 function actionTagBadge(tag) {
   const t = ACTION_TAG_LABEL[tag] || ACTION_TAG_LABEL.tbd;
   return `<span style="display:inline-block;font-size:10px;padding:1px 5px;border-radius:2px;color:#fff;background:${t.color};margin-right:2px">${t.text}</span>`;
 }
 
-function achaAIOn() { return document.getElementById("achaAI")?.checked; }
+async function toggleAcha() {
+  achaActive = !achaActive;
+  const btn = document.getElementById("achaBtn");
+  btn.style.background = achaActive
+    ? "linear-gradient(#fdf4a0,#f0d020)"
+    : "linear-gradient(#fffdf0,#fdf4cf)";
+  btn.style.borderColor = achaActive ? "#a07010" : "#d9b840";
 
-async function loadAchaPreop() {
-  const el = document.getElementById("achaPreop");
-  const ai = achaAIOn();
-  el.innerHTML = `<div class="acha-spin">${ai ? "AI 제안 생성 중… (잠시 기다려 주세요)" : "불러오는 중…"}</div>`;
-  try {
-    const res = await fetch(`${ACHA_API}/api/preop${ai ? "?ai=true" : ""}`);
-    const data = await res.json();
-    preopItems = data.items.map(i => ({...i, _status: "pending", _note: ""}));
-    renderPreop();
-  } catch(e) {
-    el.innerHTML = '<div class="acha-spin" style="color:#c8312b">서버 연결 실패<br><small>uvicorn api.main:app --reload --port 8000</small></div>';
+  if (achaActive) {
+    toast("아차 활성화 — AI 분석 중…");
+    await fetchAchaData();
+  } else {
+    clearAchaDots();
+    hideAchaPopover();
+    toast("아차 비활성화");
   }
 }
 
-async function loadAchaPostop() {
-  const el = document.getElementById("achaPostop");
-  const ai = achaAIOn();
-  el.innerHTML = `<div class="acha-spin">${ai ? "AI 제안 + 협진 판단 중… (잠시 기다려 주세요)" : "불러오는 중…"}</div>`;
+async function fetchAchaData() {
   try {
-    const res = await fetch(`${ACHA_API}/api/postop${ai ? "?ai=true" : ""}`);
-    const data = await res.json();
-    postopItems = data.items.map(i => ({...i, _status: "pending"}));
-    renderPostop();
+    const [preRes, postRes] = await Promise.all([
+      fetch(`${ACHA_API}/api/preop?ai=true`),
+      fetch(`${ACHA_API}/api/postop?ai=true`)
+    ]);
+    achaData.preop  = (await preRes.json()).items.map(i => ({...i, _status:"pending", _note:""}));
+    achaData.postop = (await postRes.json()).items.map(i => ({...i, _status:"pending"}));
+    injectAchaDots();
+    const total = achaData.preop.length + achaData.postop.length;
+    document.getElementById("achaBadge").style.display = total > 0 ? "inline" : "none";
+    document.getElementById("achaBadge").textContent = total;
+    toast(`아차 — ${total}건 감지됨`);
   } catch(e) {
-    el.innerHTML = '<div class="acha-spin" style="color:#c8312b">서버 연결 실패</div>';
+    toast("아차 서버 연결 실패");
+    achaActive = false;
   }
 }
 
-function renderPreop() {
-  const el = document.getElementById("achaPreop");
-  const pending = preopItems.filter(i => i._status === "pending");
-  const badge = document.getElementById("preopCnt");
-  badge.style.display = pending.length > 0 ? "inline" : "none";
-  badge.textContent = pending.length;
+const R3_DRUGS = ["furosemide","enalapril","lisinopril","spironolactone",
+                  "푸로세미드","에날라프릴","리시노프릴","스피로노락톤"];
 
-  if (!preopItems.length) { el.innerHTML = '<div class="acha-spin">계획 필요 환자 없음</div>'; return; }
+/* acha patient_id → EMR patient row 매핑 (인덱스 순) */
+let _achaPtMap = {}; // emrId → achaPatientId
 
-  el.innerHTML = preopItems.map((item, idx) => {
-    const done = item._status !== "pending";
-    const statusLabel = item._status === "confirmed" ? "✅ 확정됨"
-      : item._status === "excluded" ? `❌ 제외됨 · <span style="color:#9b2520">${item._note || "(사유 없음)"}</span>`
-      : "✏ 수정됨";
+function injectAchaDots() {
+  clearAchaDots();
 
-    return `<div class="acha-item${done ? " done" : ""}" style="border-left:3px solid #d9822b">
-      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-        <span class="flag f-org" style="font-size:10px">● 계획 필요</span>
-        <span class="flag f-grn">R3</span>
-        ${actionTagBadge(item.action_tag)}
-        <b>환자 ${item.patient_id}</b>
-      </div>
-      <div class="ev" style="margin-top:4px">${item.trigger_event}</div>
-      <div style="background:#fdf8ee;border:1px solid #edd890;border-radius:3px;padding:5px 8px;margin:5px 0;font-size:11px;line-height:1.7">
-        <div style="display:grid;grid-template-columns:60px 1fr;gap:2px">
-          <span style="color:#7a6020">조건</span><b>${item.applied_rule}</b>
-          <span style="color:#7a6020">검사</span><b>${item.expected_test} · 수술 후 ${item.window_hours}h 내</b>
-        </div>
-      </div>
-      ${item.suggestion_text ? `<div style="background:#fffef0;border:1px solid #d9b840;border-radius:3px;padding:4px 8px;font-size:11px;color:#5a4a10;margin-bottom:5px">💡 ${item.suggestion_text}</div>` : ""}
-      ${done
-        ? `<div style="color:#7a8594;font-size:10.5px">${statusLabel}</div>`
-        : `<div class="acts">
-            <button class="confirm" onclick="preopAct(${idx},'confirmed')">✅ 확정</button>
-            <button style="font:inherit;font-size:10.5px;border:1px solid #9aaac0;background:#fff;padding:2px 8px;border-radius:2px;cursor:pointer" onclick="preopAct(${idx},'modified')">✏ 수정</button>
-            <button class="defer" onclick="preopExclude(${idx})">❌ 제외</button>
-          </div>`}
-    </div>`;
-  }).join("");
+  // 환자별로 그룹핑 (preop + postop 통합)
+  const byPt = {};
+  [...achaData.preop, ...achaData.postop].forEach(item => {
+    (byPt[item.patient_id] = byPt[item.patient_id] || []).push(item);
+  });
+  const achaIds = Object.keys(byPt);
+
+  // 1. 환자 목록 행에 뱃지 (인덱스 매핑)
+  _achaPtMap = {};
+  document.querySelectorAll('#wlTable tr[data-id]').forEach((tr, i) => {
+    const achaId = achaIds[i];
+    if (!achaId) return;
+    _achaPtMap[tr.dataset.id] = achaId;
+    const items = byPt[achaId];
+    const nameTd = tr.querySelector('td:nth-child(2)');
+    if (nameTd) _injectBadge(nameTd, items, achaId, "ptlist");
+  });
+
+  // 2. K+ 검사결과 행 (현재 환자 → 첫 번째 매핑된 postop 환자 ID 기준)
+  const kRow = document.querySelector('tr[data-k="K"]');
+  if (kRow) {
+    const curEmrId = S?.cur;
+    const curAchaId = _achaPtMap[curEmrId] || achaIds[0];
+    const kItems = achaData.postop.filter(i =>
+      i.potassium_value != null && (!curAchaId || i.patient_id === curAchaId)
+    );
+    const fallback = achaData.postop.filter(i => i.potassium_value != null);
+    const finalItems = kItems.length ? kItems : fallback;
+    if (finalItems.length) {
+      _injectBadge(kRow.querySelectorAll("td")[1], finalItems, curAchaId, "postop");
+    }
+  }
+
+  // 3. 처방 테이블의 R3 약물 행 (Pre-op)
+  document.querySelectorAll("table tbody tr").forEach(tr => {
+    if (tr.closest('[data-k]') || tr.closest('#wlTable')) return;
+    const cells = tr.querySelectorAll("td");
+    if (cells.length < 2) return;
+    const nm = cells[1].textContent.toLowerCase();
+    if (R3_DRUGS.some(d => nm.includes(d))) {
+      const curEmrId = S?.cur;
+      const curAchaId = _achaPtMap[curEmrId] || achaIds[0];
+      const items = curAchaId
+        ? achaData.preop.filter(i => i.patient_id === curAchaId)
+        : achaData.preop;
+      if (items.length) _injectBadge(cells[1], items, curAchaId, "preop");
+    }
+  });
 }
 
-function preopAct(idx, status) {
-  preopItems[idx]._status = status;
-  renderPreop();
+function _injectBadge(td, items, achaId, type) {
+  if (td.querySelector(".acha-badge")) return;
+  const badge = document.createElement("span");
+  badge.className = "acha-badge";
+  badge.textContent = items.length;
+  badge.title = `아차 — ${items.length}건 (클릭)`;
+  badge.dataset.achaId = achaId || "";
+  badge.dataset.achaType = type;
+  badge.onclick = e => { e.stopPropagation(); showAchaPopover(badge, items, type); };
+  td.appendChild(badge);
 }
 
-function preopExclude(idx) {
-  const reason = prompt("제외 사유를 입력하세요 (필수)");
-  if (reason === null) return;
-  if (!reason.trim()) { showToast("제외 사유를 입력해야 합니다"); return; }
-  preopItems[idx]._status = "excluded";
-  preopItems[idx]._note = reason.trim();
-  renderPreop();
+function clearAchaDots() {
+  document.querySelectorAll(".acha-badge").forEach(el => el.remove());
+  hideAchaPopover();
 }
 
-function renderPostop() {
-  const el = document.getElementById("achaPostop");
-  const pending = postopItems.filter(i => i._status === "pending");
-  const badge = document.getElementById("postopCnt");
-  badge.style.display = pending.length > 0 ? "inline" : "none";
-  badge.textContent = pending.length;
+/* ---- 팝오버 ---- */
+let _achaPopEl = null;
 
-  if (!postopItems.length) { el.innerHTML = '<div class="acha-spin">추가 제안 항목 없음</div>'; return; }
+function showAchaPopover(anchor, items, type) {
+  hideAchaPopover();
+  anchor.classList.add("open");
 
-  const trigA = postopItems.filter(i => i.potassium_value != null);
-  const trigB = postopItems.filter(i => i.potassium_value == null);
+  const pop = document.createElement("div");
+  pop.className = "acha-popover";
+  pop.id = "achaPopover";
 
-  const renderGroup = (label, items, offset) => !items.length ? "" : `
-    <div style="padding:4px 8px;background:#f4f7fb;border-bottom:1px solid #dfe4ea;font-size:11px;font-weight:700;color:#33475f">${label} · ${items.length}건</div>
-    ${items.map((item, i) => {
-      const isHigh = item.potassium_value > 5.5;
-      const isLow  = item.potassium_value != null && item.potassium_value < 3.5;
-      const lineColor = isHigh ? "#c8312b" : isLow ? "#1f5fbf" : "#d9822b";
-      const flagColor = isHigh ? "red" : isLow ? "blu" : "org";
-      const done = item._status !== "pending";
-      return `
-      <div class="acha-item${done ? " done" : ""}" style="border-left:3px solid ${lineColor}">
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-          <span class="flag f-${flagColor}" style="font-size:10px">● 추가 제안</span>
-          <span class="flag f-grn">R3</span>
-          ${actionTagBadge(item.action_tag)}
-          <b>환자 ${item.patient_id}</b>
-          ${item.potassium_value != null ? `<b style="color:${lineColor};margin-left:4px">K+ ${item.potassium_value} mmol/L</b>` : ""}
-        </div>
-        <div class="ev" style="margin-top:4px">${item.trigger_event} · ${item.hours_elapsed.toFixed(0)}h 경과</div>
-        <div style="background:#fdf4f3;border:1px solid #f0c3c0;border-radius:3px;padding:5px 8px;margin:5px 0;font-size:11px;line-height:1.7">
-          <div style="display:grid;grid-template-columns:60px 1fr;gap:2px">
-            <span style="color:#7a4030">규칙</span><b>${item.applied_rule}</b>
-            <span style="color:#7a4030">검사 창</span><b>${item.expected_test} · ${item.window_hours}h 내</b>
-          </div>
-        </div>
-        ${item.suggestion_text ? `<div style="background:#fffef0;border:1px solid #d9b840;border-radius:3px;padding:4px 8px;font-size:11px;color:#5a4a10;margin-bottom:5px">💡 ${item.suggestion_text}</div>` : ""}
-        ${item.needs_consult ? `<div style="background:#fff4f3;border:1px solid #f0c3c0;border-radius:3px;padding:4px 8px;font-size:11px;color:#9b2520;margin-bottom:5px">🏥 협진 고려 → <b>${item.consult_dept}</b><br><span style="color:#7a4030">${item.routing_reason || ""}</span></div>`
-          : item.routing_reason ? `<div style="font-size:10.5px;color:#7a8594;margin-bottom:4px">협진 불필요 · ${item.routing_reason}</div>` : ""}
-        ${done
-          ? `<div style="color:#7a8594;font-size:10.5px">${item._status === "confirmed" ? "✅ 확인됨" : "⏸ 보류"}</div>`
-          : `<div class="acts">
-              <button class="confirm" onclick="postopAct(${offset + i},'confirmed')">✅ 확인</button>
-              <button class="defer" onclick="postopAct(${offset + i},'deferred')">⏸ 보류</button>
-            </div>`}
-      </div>`;
-    }).join("")}`;
+  const rect = anchor.getBoundingClientRect();
+  pop.style.left = Math.min(rect.left, window.innerWidth - 320) + "px";
+  pop.style.top  = (rect.bottom + 8) + "px";
 
-  el.innerHTML = renderGroup("📊 결과값 기반 (K+ 경계)", trigA, 0)
-               + renderGroup("💊 약물 변화 기반 (신규 R3)", trigB, trigA.length);
+  const label = type === "postop" ? "Post-op · K+ 이상 감지" : "Pre-op · 계획 필요";
+  pop.innerHTML = `
+    <div class="acha-popover-arr"></div>
+    <div class="acha-popover-hd">
+      <span>🔔 아차</span>
+      <span style="font-size:10.5px;opacity:.85;font-weight:400">${label} · ${items.length}건</span>
+      <span onclick="hideAchaPopover()" style="margin-left:auto;cursor:pointer;opacity:.8;font-weight:400">✕</span>
+    </div>
+    <div class="acha-popover-bd" id="achaPopoverBd">
+      ${items.map((item, idx) => _renderPopoverItem(item, idx, type)).join("")}
+    </div>
+    <div class="acha-popover-ft">읽기 전용 — 오더·판단은 의료진이 직접</div>`;
+
+  document.body.appendChild(pop);
+  _achaPopEl = pop;
+  setTimeout(() => document.addEventListener("click", _closePopoverOnOutside), 100);
 }
 
-function postopAct(idx, status) {
-  postopItems[idx]._status = status;
-  renderPostop();
+function _renderPopoverItem(item, idx, type) {
+  if (item._status !== "pending") {
+    const done = item._status === "confirmed" ? "✅ 확인됨" : `❌ 제외됨 · ${item._note||""}`;
+    return `<div class="acha-pitem" style="opacity:.5;color:#637083">${done} · 환자 ${item.patient_id}</div>`;
+  }
+  const isHigh = item.potassium_value > 5.5;
+  const isLow  = item.potassium_value != null && item.potassium_value < 3.5;
+  const kColor = isHigh ? "#c8312b" : isLow ? "#1f5fbf" : "#d9822b";
+  const kText  = item.potassium_value != null
+    ? `<b style="color:${kColor}">K+ ${item.potassium_value} mmol/L</b>` : "";
+
+  return `<div class="acha-pitem" id="apitem_${type}_${idx}">
+    <div class="acha-pitem-row">
+      <span class="flag f-grn">R3</span>
+      ${actionTagBadge(item.action_tag)}
+      <b>환자 ${item.patient_id}</b>
+      ${kText}
+    </div>
+    ${item.suggestion_text
+      ? `<div class="acha-pitem-sug">💡 ${item.suggestion_text}</div>`
+      : `<div style="font-size:11px;color:#637083;margin:3px 0">${item.trigger_event}</div>`}
+    ${item.needs_consult
+      ? `<div class="acha-pitem-consult">🏥 협진 고려 → <b>${item.consult_dept}</b><br><span style="color:#7a4030;font-size:10.5px">${item.routing_reason||""}</span></div>`
+      : ""}
+    <div class="acha-pitem-acts">
+      <button class="ap-confirm" onclick="achaPopAct('${type}',${idx},'confirmed')">✅ 확인</button>
+      <button class="ap-exclude" onclick="achaPopToggleExclude('${type}',${idx})">❌ 제외</button>
+    </div>
+    <input class="acha-reason-input" id="areason_${type}_${idx}"
+      placeholder="제외 사유 입력 후 Enter"
+      maxlength="40"
+      onkeydown="if(event.key==='Enter')achaPopConfirmExclude('${type}',${idx})">
+  </div>`;
 }
+
+function achaPopAct(type, idx, status) {
+  const arr = type === "postop" ? achaData.postop : achaData.preop;
+  arr[idx]._status = status;
+  _refreshPopoverBd(type, arr);
+  toast(status === "confirmed" ? "✅ 확인 처리됨" : "처리됨");
+}
+
+function achaPopToggleExclude(type, idx) {
+  const inp = document.getElementById(`areason_${type}_${idx}`);
+  const isHidden = inp.style.display !== "block";
+  inp.style.display = isHidden ? "block" : "none";
+  if (isHidden) inp.focus();
+}
+
+function achaPopConfirmExclude(type, idx) {
+  const inp = document.getElementById(`areason_${type}_${idx}`);
+  const reason = inp.value.trim();
+  if (!reason) { inp.style.border = "1px solid #c8312b"; inp.focus(); return; }
+  const arr = type === "postop" ? achaData.postop : achaData.preop;
+  arr[idx]._status = "excluded";
+  arr[idx]._note = reason;
+  _refreshPopoverBd(type, arr);
+  toast("❌ 제외됨");
+}
+
+function _refreshPopoverBd(type, arr) {
+  const bd = document.getElementById("achaPopoverBd");
+  if (!bd) return;
+  bd.innerHTML = arr.map((item, idx) => _renderPopoverItem(item, idx, type)).join("");
+}
+
+function hideAchaPopover() {
+  if (_achaPopEl) { _achaPopEl.remove(); _achaPopEl = null; }
+  document.querySelectorAll(".acha-badge.open").forEach(el => el.classList.remove("open"));
+  document.removeEventListener("click", _closePopoverOnOutside);
+}
+
+function _closePopoverOnOutside(e) {
+  if (_achaPopEl && !_achaPopEl.contains(e.target)) hideAchaPopover();
+}
+
+/* renderContent / renderWL 이후 뱃지 재주입 — 환자 전환 시 유지 */
+document.addEventListener("DOMContentLoaded", () => {
+  ["renderContent", "renderWL", "renderAll"].forEach(fn => {
+    const orig = window[fn];
+    if (typeof orig === "function") {
+      window[fn] = function(...args) {
+        orig.apply(this, args);
+        if (achaActive) setTimeout(injectAchaDots, 0);
+      };
+    }
+  });
+});
+
 </script>
 </body>
 </html>
