@@ -49,6 +49,9 @@ def _item_to_dict(item: PendingItem) -> dict:
         "suggestion_text": item.suggestion_text,
         "request_draft": item.request_draft,
         "potassium_value": item.potassium_value,
+        "electrolyte_name":  item.electrolyte_name,
+        "electrolyte_value": item.electrolyte_value,
+        "electrolyte_unit":  item.electrolyte_unit,
         "needs_consult": item.needs_consult,
         "consult_dept": item.consult_dept,
         "routing_reason": item.routing_reason,
@@ -68,6 +71,9 @@ def _dict_to_item(d: dict) -> PendingItem:
         suggestion_text=d.get("suggestion_text"),
         request_draft=d.get("request_draft"),
         potassium_value=d.get("potassium_value"),
+        electrolyte_name=d.get("electrolyte_name"),
+        electrolyte_value=d.get("electrolyte_value"),
+        electrolyte_unit=d.get("electrolyte_unit"),
     )
 
 

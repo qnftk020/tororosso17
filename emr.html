@@ -1666,23 +1666,32 @@ function showAchaPopover(anchor, items, type) {
   setTimeout(() => document.addEventListener("click", _closePopoverOnOutside), 100);
 }
 
+const ELEC_RANGES = {
+  K: {low:3.5,high:5.5}, Na:{low:135,high:145}, Ca:{low:8.5,high:10.5},
+  Mg:{low:1.7,high:2.5}, Cl:{low:95,high:108},  tCO2:{low:22,high:29}
+};
+
 function _renderPopoverItem(item, idx, type) {
   if (item._status !== "pending") {
     const done = item._status === "confirmed" ? "✅ 확인됨" : `❌ 제외됨 · ${item._note||""}`;
     return `<div class="acha-pitem" style="opacity:.5;color:#637083">${done} · 환자 ${item.patient_id}</div>`;
   }
-  const isHigh = item.potassium_value > 5.5;
-  const isLow  = item.potassium_value != null && item.potassium_value < 3.5;
-  const kColor = isHigh ? "#c8312b" : isLow ? "#1f5fbf" : "#d9822b";
-  const kText  = item.potassium_value != null
-    ? `<b style="color:${kColor}">K+ ${item.potassium_value} mmol/L</b>` : "";
+  const eName = item.electrolyte_name || (item.potassium_value != null ? "K" : null);
+  const eVal  = item.electrolyte_value ?? item.potassium_value;
+  const eUnit = item.electrolyte_unit  || "mmol/L";
+  const rng   = eName ? ELEC_RANGES[eName] : null;
+  const isHigh = rng && eVal != null && eVal > rng.high;
+  const isLow  = rng && eVal != null && eVal < rng.low;
+  const eColor = isHigh ? "#c8312b" : isLow ? "#1f5fbf" : "#d9822b";
+  const eText  = eVal != null
+    ? `<b style="color:${eColor}">${eName || "?"} ${eVal} ${eUnit}</b>` : "";
 
   return `<div class="acha-pitem" id="apitem_${type}_${idx}">
     <div class="acha-pitem-row">
       <span class="flag f-grn">${item.pack_id||"R?"}</span>
       ${actionTagBadge(item.action_tag)}
       <b>환자 ${item.patient_id}</b>
-      ${kText}
+      ${eText}
     </div>
     ${item.suggestion_text
       ? `<div class="acha-pitem-sug">💡 ${item.suggestion_text}</div>`

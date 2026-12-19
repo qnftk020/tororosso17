@@ -30,8 +30,11 @@ class PendingItem:
     request_draft: Optional[str] = None
     # 트리거 약물명 (트리거 B에서 채움 — 트리거 A는 None)
     trigger_drug: Optional[str] = None
-    # Post-op 결과값 필드 (R3: 칼륨 실측값)
-    potassium_value: Optional[float] = None
+    # Post-op 결과값 필드
+    potassium_value: Optional[float] = None   # R3 하위호환
+    electrolyte_name: Optional[str] = None    # "K" | "Na" | "Ca" | "Mg" | "Cl" | "tCO2"
+    electrolyte_value: Optional[float] = None # 측정값
+    electrolyte_unit: Optional[str] = None    # "mmol/L" | "mg/dL"
     # Layer 3 출력 필드 (RoutingAgent가 채움)
     needs_consult: Optional[bool] = None
     consult_dept: Optional[str] = None

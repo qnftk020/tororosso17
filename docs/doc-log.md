@@ -11,3 +11,4 @@
 | V5 | 2026-12-19 | 신영환·Claude | 타겟 환자 섹션 추가 — 환자 프로필 조건(A+B 동시 충족) 및 대표 케이스 3개(Pre-op 발동·Post-op 트리거 A·B). 타겟 유저 섹션 추가 — 집도의(수술 전 계획 확정)·전공의(회진·인계 시 Post-op 확인) 역할별 사용 맥락 및 사용 시점 정의. |
 | V6 | 2026-12-19 | 신영환·Claude | 대표 임상 수술 선정 — 일차성 알도스테론증 부신절제술로 케이스 1·2 구체화. 스피로노락톤 → R3 자동 발동 경로 명시. Post-op K+ 5.0 기준(Goi 2026) 반영 및 내분비내과 라우팅 추가. TBD에 K+ 경계값 갭(5.5 vs 5.0)·장기 추적 항목 추가. 참고문헌 Goi 2026 추가. |
 | V7 | 2026-12-19 | 신영환·Claude | 대표 수술 PA 부신절제술 → 관상동맥우회술(CABG)로 전환. 팩 R3 → R4 신규 구현(packs/r4_cabg.py). CPB 종료 시각 트리거, 감시 창 24h. Layer 3 라우팅 흉부외과(고칼륨)/순환기내과(저칼륨). pages/4·5, api/main, routing, data_loader, generate 전부 R4 반영. INSPIRE cpbon_time/cpboff_time 컬럼 지원 추가. |
+| V8 | 2026-12-19 | 신영환·Claude | R4 전해질 패널 확장 — K 단일 → K/Na/Ca/Mg/Cl/tCO2 6종. PendingItem에 electrolyte_name·electrolyte_value·electrolyte_unit 필드 추가. R4CABGPack evaluate/evaluate_postop 전해질 루프로 전면 재작성. 라우팅 규칙 6종×고/저 12경우. 합성 데이터 각 전해질 측정률·분포 반영. API 직렬화·emr.html 팝오버 범용화. |

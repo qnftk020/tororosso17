@@ -35,16 +35,21 @@ ROUTING_RULES: dict = {
         },
     },
     "R4": {
-        "high_k_threshold": 5.5,
-        "low_k_threshold": 3.5,
-        "high_k": {
-            "dept": "흉부외과",
-            "reason": "CABG 후 고칼륨혈증 — 흉부외과 전해질 모니터링 필요",
-        },
-        "low_k": {
-            "dept": "순환기내과",
-            "reason": "CABG 후 저칼륨혈증 — 부정맥 위험 증가, 순환기내과 판단 필요",
-        },
+        # 전해질별 라우팅 (high/low): {"dept", "reason"}
+        "K":    {"high": {"dept": "흉부외과",  "reason": "CABG 후 고칼륨 — 부정맥 위험"},
+                 "low":  {"dept": "순환기내과", "reason": "CABG 후 저칼륨 — 심방세동 위험"}},
+        "Na":   {"high": {"dept": "신장내과",  "reason": "고나트륨혈증 — 삼투압 조절 필요"},
+                 "low":  {"dept": "신장내과",  "reason": "저나트륨혈증 — 뇌부종 위험, 전해질 교정 필요"}},
+        "Ca":   {"high": {"dept": "신장내과",  "reason": "고칼슘혈증 — 부갑상선 이상 가능"},
+                 "low":  {"dept": "흉부외과",  "reason": "CPB 후 저칼슘 — 심근수축 저하 위험"}},
+        "Mg":   {"high": {"dept": "신장내과",  "reason": "고마그네슘혈증 — 신기능 저하 가능"},
+                 "low":  {"dept": "흉부외과",  "reason": "CPB 후 저마그네슘 — 부정맥 위험"}},
+        "Cl":   {"high": {"dept": "흉부외과",  "reason": "과염소혈증 — 대사성산증 위험"},
+                 "low":  {"dept": "흉부외과",  "reason": "저염소혈증 — 대사성알칼리증"}},
+        "tCO2": {"high": {"dept": "신장내과",  "reason": "대사성알칼리증 — 호흡보상 평가 필요"},
+                 "low":  {"dept": "흉부외과",  "reason": "대사성산증 — CPB 후 조직관류 저하 가능"}},
+        # 하위호환용 (K 단순 수치 판단)
+        "high_k_threshold": 5.5, "low_k_threshold": 3.5,
     },
     # "R1": TBD — 심장내과
     # "R2": TBD — 신장내과
@@ -66,31 +71,41 @@ SYSTEM_PROMPT = """당신은 수술 후 환자 관리를 보조하는 의료 정
 }"""
 
 
+_R4_RANGES = {
+    "K":    (3.5,  5.5),
+    "Na":   (135,  145),
+    "Ca":   (8.5,  10.5),
+    "Mg":   (1.7,  2.5),
+    "Cl":   (95,   108),
+    "tCO2": (22,   29),
+}
+
+
 def _route_r4_deterministic(item: PendingItem) -> dict | None:
-    """CPB 후 K+ 실측값으로 R4 라우팅 판단. 없으면 None 반환."""
-    if item.potassium_value is None:
+    """전해질 실측값으로 R4 라우팅 판단. 값 없으면 None 반환."""
+    ename = item.electrolyte_name
+    val   = item.electrolyte_value
+    if val is None and item.potassium_value is not None:
+        ename, val = "K", item.potassium_value
+    if ename is None or val is None:
         return None
 
-    r = ROUTING_RULES["R4"]
-    k = item.potassium_value
+    r    = ROUTING_RULES["R4"]
+    low, high = _R4_RANGES.get(ename, (None, None))
+    if low is None:
+        return None
 
-    if k > r["high_k_threshold"]:
-        return {
-            "needs_consult": True,
-            "consult_dept": r["high_k"]["dept"],
-            "routing_reason": f"K+ {k} mmol/L — {r['high_k']['reason']}",
-        }
-    if k < r["low_k_threshold"]:
-        return {
-            "needs_consult": True,
-            "consult_dept": r["low_k"]["dept"],
-            "routing_reason": f"K+ {k} mmol/L — {r['low_k']['reason']}",
-        }
-    return {
-        "needs_consult": False,
-        "consult_dept": None,
-        "routing_reason": f"K+ {k} mmol/L — 정상 범위, 협진 불필요",
-    }
+    unit = item.electrolyte_unit or ""
+    if val > high:
+        rule = r[ename]["high"]
+        return {"needs_consult": True, "consult_dept": rule["dept"],
+                "routing_reason": f"{ename} {val} {unit} — {rule['reason']}"}
+    if val < low:
+        rule = r[ename]["low"]
+        return {"needs_consult": True, "consult_dept": rule["dept"],
+                "routing_reason": f"{ename} {val} {unit} — {rule['reason']}"}
+    return {"needs_consult": False, "consult_dept": None,
+            "routing_reason": f"{ename} {val} {unit} — 정상 범위, 협진 불필요"}
 
 
 def _route_r3_deterministic(item: PendingItem) -> dict | None:
