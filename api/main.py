@@ -12,8 +12,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from packs import REGISTRY
 from packs.base import PendingItem
-from synthetic.generate import make_r1, make_r2, make_r3, make_r3_preop, make_r3_postop
-from packs.r3_potassium import POTASSIUM_DRUGS
+from synthetic.generate import (make_r1, make_r2, make_r3,
+                                make_r4_cabg, make_r4_cabg_preop, make_r4_cabg_postop)
 
 app = FastAPI(title="아차 API")
 
@@ -30,7 +30,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DATA_FACTORIES = {"R1": make_r1, "R2": make_r2, "R3": make_r3}
+DATA_FACTORIES = {"R1": make_r1, "R2": make_r2, "R3": make_r3, "R4": make_r4_cabg}
 
 
 def _item_to_dict(item: PendingItem) -> dict:
@@ -109,27 +109,24 @@ def route(body: dict):
 
 @app.get("/api/preop")
 def get_preop(ai: bool = False, limit: int = 8):
-    df = make_r3_preop()
+    from packs.r4_cabg import R4CABGPack
+    pack = R4CABGPack()
+    df = make_r4_cabg_preop()
     items = []
     for _, row in df.iterrows():
-        pre_med = row.get("pre_med")
-        if not pre_med or str(pre_med).lower() not in POTASSIUM_DRUGS:
-            continue
         if row.get("dialysis"):
             continue
-        priority = (row.get("age", 0) >= 65) or (row.get("asa_class", 0) >= 3)
-        rule_note = "65세 이상 또는 ASA 3+ — 수술 후 칼륨 체크 필요" if priority else "칼륨 영향 약물 복용 중"
         sched = row["surgery_scheduled_time"]
         sched_str = sched.strftime("%m/%d %H:%M") if pd.notna(sched) else "미정"
         items.append(PendingItem(
             patient_id=str(row["patient_id"]),
-            pack_id="R3",
-            trigger_event=f"{pre_med} 복용 중 · 수술 예정 {sched_str} ({row.get('surgery_type', '')})",
+            pack_id=pack.pack_id,
+            trigger_event=f"관상동맥우회술 수술 예정 · {sched_str}",
             trigger_time=sched,
-            expected_test="칼륨",
-            window_hours=72,
+            expected_test=pack.expected_test,
+            window_hours=pack.window_hours,
             hours_elapsed=0.0,
-            applied_rule=rule_note,
+            applied_rule="CABG: CPB 종료 후 24h 내 칼륨 측정 계획 — 부정맥 예방 모니터링",
         ))
     if ai and items:
         from agents.suggestion import SuggestionAgent
@@ -139,9 +136,9 @@ def get_preop(ai: bool = False, limit: int = 8):
 
 @app.get("/api/postop")
 def get_postop(ai: bool = False, limit: int = 8):
-    from packs.r3_potassium import R3PotassiumPack
-    df = make_r3_postop()
-    items = R3PotassiumPack().evaluate_postop(df)
+    from packs.r4_cabg import R4CABGPack
+    df = make_r4_cabg_postop()
+    items = R4CABGPack().evaluate_postop(df)
     if ai and items:
         from agents.suggestion import SuggestionAgent
         from agents.routing import RoutingAgent

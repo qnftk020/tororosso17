@@ -34,6 +34,18 @@ ROUTING_RULES: dict = {
             "reason": "K+ 보존 약물 투여 중 저칼륨 — 기대와 반대, 레닌-알도스테론 축 이상 의심",
         },
     },
+    "R4": {
+        "high_k_threshold": 5.5,
+        "low_k_threshold": 3.5,
+        "high_k": {
+            "dept": "흉부외과",
+            "reason": "CABG 후 고칼륨혈증 — 흉부외과 전해질 모니터링 필요",
+        },
+        "low_k": {
+            "dept": "순환기내과",
+            "reason": "CABG 후 저칼륨혈증 — 부정맥 위험 증가, 순환기내과 판단 필요",
+        },
+    },
     # "R1": TBD — 심장내과
     # "R2": TBD — 신장내과
 }
@@ -52,6 +64,33 @@ SYSTEM_PROMPT = """당신은 수술 후 환자 관리를 보조하는 의료 정
   "consult_dept": "과 이름 또는 null",
   "routing_reason": "근거 한 줄"
 }"""
+
+
+def _route_r4_deterministic(item: PendingItem) -> dict | None:
+    """CPB 후 K+ 실측값으로 R4 라우팅 판단. 없으면 None 반환."""
+    if item.potassium_value is None:
+        return None
+
+    r = ROUTING_RULES["R4"]
+    k = item.potassium_value
+
+    if k > r["high_k_threshold"]:
+        return {
+            "needs_consult": True,
+            "consult_dept": r["high_k"]["dept"],
+            "routing_reason": f"K+ {k} mmol/L — {r['high_k']['reason']}",
+        }
+    if k < r["low_k_threshold"]:
+        return {
+            "needs_consult": True,
+            "consult_dept": r["low_k"]["dept"],
+            "routing_reason": f"K+ {k} mmol/L — {r['low_k']['reason']}",
+        }
+    return {
+        "needs_consult": False,
+        "consult_dept": None,
+        "routing_reason": f"K+ {k} mmol/L — 정상 범위, 협진 불필요",
+    }
 
 
 def _route_r3_deterministic(item: PendingItem) -> dict | None:
@@ -110,7 +149,7 @@ Layer 2 제안: {item.suggestion_text or "(미생성)"}
 
 def run(item: PendingItem, client: AnthropicBedrock) -> PendingItem:
     """PendingItem을 받아 Layer 3 필드(needs_consult, consult_dept, routing_reason)를 채워 반환."""
-    # R3: K+ 실측값이 있으면 규칙 기반으로 직접 판단 (LLM 미호출)
+    # R3 / R4: K+ 실측값이 있으면 규칙 기반으로 직접 판단 (LLM 미호출)
     if item.pack_id == "R3":
         result = _route_r3_deterministic(item)
         if result is not None:
@@ -119,7 +158,15 @@ def run(item: PendingItem, client: AnthropicBedrock) -> PendingItem:
             item.routing_reason = result["routing_reason"]
             return item
 
-    # R3 K+ 미측정 또는 R1·R2: LLM 판단
+    if item.pack_id == "R4":
+        result = _route_r4_deterministic(item)
+        if result is not None:
+            item.needs_consult = result["needs_consult"]
+            item.consult_dept = result.get("consult_dept")
+            item.routing_reason = result["routing_reason"]
+            return item
+
+    # R1·R2 또는 K+ 미측정: LLM 판단
     if not ROUTING_RULES:
         item.needs_consult = False
         item.routing_reason = "라우팅 조건 미확정"

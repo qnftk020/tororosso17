@@ -1,4 +1,4 @@
-"""Pre-op: 수술 전 검사 계획 화면 (R3 칼륨)"""
+"""Pre-op: 수술 전 검사 계획 화면 (R4 CABG 칼륨)"""
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -9,41 +9,38 @@ load_dotenv()
 import pandas as pd
 import streamlit as st
 from packs.base import PendingItem
-from packs.r3_potassium import R3PotassiumPack, POTASSIUM_DRUGS
-from synthetic.generate import make_r3_preop
+from packs.r4_cabg import R4CABGPack
+from synthetic.generate import make_r4_cabg_preop
 
 st.set_page_config(page_title="Pre-op · 수술 전 검사 계획", layout="wide")
 st.title("Pre-op · 수술 전 검사 계획")
-st.caption("R3 조건 환자의 수술 후 칼륨 체크 계획을 미리 수립합니다")
+st.caption("관상동맥우회술(CABG) 예정 환자의 CPB 후 칼륨 체크 계획을 미리 수립합니다")
 
 use_ai = st.toggle("AI 제안 사용 (Layer 2)", value=True,
                    help="OFF: 템플릿 기반 / ON: Claude 호출")
 
-df = make_r3_preop()
-pack = R3PotassiumPack()
+df = make_r4_cabg_preop()
+pack = R4CABGPack()
 
 
 def evaluate_preop(df: pd.DataFrame) -> list[PendingItem]:
     items = []
     eligible = df[
-        df["pre_med"].notna()
-        & df["pre_med"].str.lower().isin(POTASSIUM_DRUGS)
+        (df["surgery_type"] == "관상동맥우회술")
         & (df["dialysis"] == False)
     ].copy()
     for _, row in eligible.iterrows():
-        priority = (row.get("age", 0) >= 65) or (row.get("asa_class", 0) >= 3)
-        rule_note = "65세 이상 또는 ASA 3+ — 수술 후 칼륨 체크 필요" if priority else "칼륨 영향 약물 복용 중"
         sched = row["surgery_scheduled_time"]
         sched_str = sched.strftime("%m/%d %H:%M") if pd.notna(sched) else "미정"
         items.append(PendingItem(
             patient_id=str(row["patient_id"]),
             pack_id=pack.pack_id,
-            trigger_event=f"{row['pre_med']} 복용 중 · 수술 예정 {sched_str} ({row.get('surgery_type', '')})",
+            trigger_event=f"관상동맥우회술 수술 예정 · {sched_str}",
             trigger_time=sched,
             expected_test=pack.expected_test,
             window_hours=pack.window_hours,
             hours_elapsed=0.0,
-            applied_rule=rule_note,
+            applied_rule="CABG: CPB 종료 후 24h 내 칼륨 측정 계획 — 부정맥 예방 모니터링",
         ))
     return items
 
@@ -55,7 +52,6 @@ if use_ai and items:
     with st.spinner("Layer 2: 계획 초안 생성 중…"):
         items = SuggestionAgent().process(items)
 
-# session_state 초기화
 for item in items:
     pid = item.patient_id
     if f"preop_status_{pid}" not in st.session_state:
@@ -63,7 +59,6 @@ for item in items:
     if f"preop_note_{pid}" not in st.session_state:
         st.session_state[f"preop_note_{pid}"] = ""
 
-# 집계 메트릭
 total = len(items)
 n_confirmed = sum(1 for i in items if st.session_state.get(f"preop_status_{i.patient_id}") == "confirmed")
 n_modified  = sum(1 for i in items if st.session_state.get(f"preop_status_{i.patient_id}") == "modified")
@@ -79,7 +74,7 @@ c4.metric("🟡 대기", n_pending)
 st.divider()
 
 if not items:
-    st.info("현재 R3 조건에 해당하는 수술 예정 환자가 없습니다.")
+    st.info("현재 CABG 예정 환자가 없습니다.")
     st.stop()
 
 BADGE = {
@@ -106,7 +101,7 @@ for item in items:
 
             draft = item.request_draft or (
                 f"[수술 전 검사 계획]\n"
-                f"{item.expected_test} 검사: 수술 후 {item.window_hours}h 이내 시행 예정\n"
+                f"{item.expected_test} 검사: CPB 종료 후 {item.window_hours}h 이내 시행 예정\n"
                 f"사유: {item.applied_rule}"
             )
             st.code(draft, language="text")

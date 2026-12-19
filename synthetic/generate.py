@@ -146,3 +146,72 @@ def make_r3_postop(n: int = 80) -> pd.DataFrame:
     )
 
     return df
+
+
+def make_r4_cabg(n: int = 80) -> pd.DataFrame:
+    """R4: 관상동맥우회술(CPB 사용) 후 칼륨 24h 미측정 패딩 체크용."""
+    df = _base_patients(n)
+    now = pd.Timestamp.now()
+
+    cpb_off_h = RNG.uniform(2, 24, n)
+    df["cpb_off_time"] = now - pd.to_timedelta(cpb_off_h, unit="h")
+    cpb_dur_h = RNG.uniform(1, 3, n)
+    df["cpb_on_time"] = df["cpb_off_time"] - pd.to_timedelta(cpb_dur_h, unit="h")
+    df["ward"] = RNG.choice(["심장외과 병동", "흉부외과 병동", "심혈관계 중환자실"], n,
+                            p=[0.45, 0.35, 0.20])
+    df["dialysis"] = RNG.random(n) < 0.03
+
+    measured = RNG.random(n) < 0.60
+    df["potassium_time"] = pd.NaT
+    df.loc[measured, "potassium_time"] = (
+        df.loc[measured, "cpb_off_time"]
+        + pd.to_timedelta(RNG.uniform(1, 20, int(measured.sum())), unit="h")
+    )
+    return df
+
+
+def make_r4_cabg_preop(n: int = 60) -> pd.DataFrame:
+    """R4 Pre-op: 관상동맥우회술 예정 환자 — 수술 전 K+ 체크 계획용."""
+    df = _base_patients(n)
+    now = pd.Timestamp.now()
+
+    df["surgery_scheduled_time"] = now + pd.to_timedelta(RNG.uniform(1, 48, n), unit="h")
+    df["surgery_type"] = "관상동맥우회술"
+    df["dialysis"] = RNG.random(n) < 0.03
+    return df
+
+
+def make_r4_cabg_postop(n: int = 80) -> pd.DataFrame:
+    """R4 Post-op: CABG 후 K+ 결과값 기반 추가 제안용."""
+    df = _base_patients(n)
+    now = pd.Timestamp.now()
+
+    cpb_off_h = RNG.uniform(6, 48, n)
+    df["cpb_off_time"] = now - pd.to_timedelta(cpb_off_h, unit="h")
+    df["ward"] = RNG.choice(["심장외과 병동", "흉부외과 병동", "심혈관계 중환자실"], n,
+                            p=[0.45, 0.35, 0.20])
+    df["dialysis"] = RNG.random(n) < 0.03
+
+    measured = RNG.random(n) < 0.70
+    df["potassium_measured"] = measured
+    df["potassium_time"] = pd.NaT
+    df["potassium_value"] = None
+
+    # CABG 후 저칼륨 비율 높게 (CPB로 인한 전해질 손실)
+    categories = RNG.choice(["low", "normal", "high"], int(measured.sum()),
+                            p=[0.25, 0.60, 0.15])
+    vals = []
+    for cat in categories:
+        if cat == "low":
+            vals.append(round(float(RNG.uniform(2.8, 3.4)), 1))
+        elif cat == "high":
+            vals.append(round(float(RNG.uniform(5.6, 6.5)), 1))
+        else:
+            vals.append(round(float(RNG.uniform(3.5, 5.4)), 1))
+
+    df.loc[measured, "potassium_value"] = vals
+    df.loc[measured, "potassium_time"] = (
+        df.loc[measured, "cpb_off_time"]
+        + pd.to_timedelta(RNG.uniform(2, 20, int(measured.sum())), unit="h")
+    )
+    return df

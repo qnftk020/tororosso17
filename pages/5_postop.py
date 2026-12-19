@@ -1,4 +1,4 @@
-"""Post-op: 수술 후 추가 검사 제안 화면 (R3 칼륨)"""
+"""Post-op: 수술 후 추가 검사 제안 화면 (R4 CABG 칼륨)"""
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -7,18 +7,18 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import streamlit as st
-from packs.r3_potassium import R3PotassiumPack
-from synthetic.generate import make_r3_postop
+from packs.r4_cabg import R4CABGPack
+from synthetic.generate import make_r4_cabg_postop
 
 st.set_page_config(page_title="Post-op · 수술 후 추가 검사 제안", layout="wide")
 st.title("Post-op · 수술 후 추가 검사 제안")
-st.caption("결과값·약물 변화 기반으로 추가 검사를 동적으로 제안합니다")
+st.caption("CPB 후 K+ 결과값 기반으로 추가 검사를 동적으로 제안합니다 (R4 CABG)")
 
 use_ai = st.toggle("AI 제안 사용 (Layer 2·3)", value=True,
                    help="OFF: 템플릿 기반 / ON: Claude 호출")
 
-df = make_r3_postop()
-pack = R3PotassiumPack()
+df = make_r4_cabg_postop()
+pack = R4CABGPack()
 items = pack.evaluate_postop(df)
 
 if use_ai and items:
@@ -35,7 +35,7 @@ trigger_b = [i for i in items if i.potassium_value is None]
 c1, c2, c3 = st.columns(3)
 c1.metric("전체 제안", len(items))
 c2.metric("결과값 기반 (트리거 A)", len(trigger_a))
-c3.metric("약물 변화 기반 (트리거 B)", len(trigger_b))
+c3.metric("약물 변화 기반 (해당 없음)", len(trigger_b))
 
 st.divider()
 

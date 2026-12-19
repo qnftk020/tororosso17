@@ -1593,14 +1593,14 @@ let _achaPtMap = {}; // emrId → achaPatientId
 function injectAchaDots() {
   clearAchaDots();
 
-  // 환자별로 그룹핑 (preop + postop 통합)
+  // 환자별 그룹핑 (preop + postop 통합)
   const byPt = {};
   [...achaData.preop, ...achaData.postop].forEach(item => {
     (byPt[item.patient_id] = byPt[item.patient_id] || []).push(item);
   });
   const achaIds = Object.keys(byPt);
 
-  // 1. 환자 목록 행에 뱃지 (인덱스 매핑)
+  // 환자 목록: 각 행에 1:1 매핑, 해당 환자 데이터만 뱃지에 담기
   _achaPtMap = {};
   document.querySelectorAll('#wlTable tr[data-id]').forEach((tr, i) => {
     const achaId = achaIds[i];
@@ -1609,37 +1609,6 @@ function injectAchaDots() {
     const items = byPt[achaId];
     const nameTd = tr.querySelector('td:nth-child(2)');
     if (nameTd) _injectBadge(nameTd, items, achaId, "ptlist");
-  });
-
-  // 2. K+ 검사결과 행 (현재 환자 → 첫 번째 매핑된 postop 환자 ID 기준)
-  const kRow = document.querySelector('tr[data-k="K"]');
-  if (kRow) {
-    const curEmrId = S?.cur;
-    const curAchaId = _achaPtMap[curEmrId] || achaIds[0];
-    const kItems = achaData.postop.filter(i =>
-      i.potassium_value != null && (!curAchaId || i.patient_id === curAchaId)
-    );
-    const fallback = achaData.postop.filter(i => i.potassium_value != null);
-    const finalItems = kItems.length ? kItems : fallback;
-    if (finalItems.length) {
-      _injectBadge(kRow.querySelectorAll("td")[1], finalItems, curAchaId, "postop");
-    }
-  }
-
-  // 3. 처방 테이블의 R3 약물 행 (Pre-op)
-  document.querySelectorAll("table tbody tr").forEach(tr => {
-    if (tr.closest('[data-k]') || tr.closest('#wlTable')) return;
-    const cells = tr.querySelectorAll("td");
-    if (cells.length < 2) return;
-    const nm = cells[1].textContent.toLowerCase();
-    if (R3_DRUGS.some(d => nm.includes(d))) {
-      const curEmrId = S?.cur;
-      const curAchaId = _achaPtMap[curEmrId] || achaIds[0];
-      const items = curAchaId
-        ? achaData.preop.filter(i => i.patient_id === curAchaId)
-        : achaData.preop;
-      if (items.length) _injectBadge(cells[1], items, curAchaId, "preop");
-    }
   });
 }
 

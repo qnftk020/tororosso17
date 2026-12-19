@@ -89,6 +89,8 @@ class InspireDataLoader:
         "ward":      "department",   # 병동/진료과
         "icu":       "icuin_time",   # ICU 입실 시각 (NaN=비입실)
         "antype":    "antype",       # 마취 종류
+        "cpb_on":    "cpbon_time",   # CPB 시작 시각 (NaN=CPB 미사용)
+        "cpb_off":   "cpboff_time",  # CPB 종료 시각
     }
     COL_LABS = {
         "case_id": "subject_id",
@@ -162,6 +164,12 @@ class InspireDataLoader:
             df["icu"] = df["icu"].notna()
         else:
             df["icu"] = False
+
+        for col in ("cpb_on", "cpb_off"):
+            if col in df.columns:
+                df[col] = _mins_or_dt(df[col])
+            else:
+                df[col] = pd.NaT
 
         df["ward"] = df.get("ward", pd.Series("외과", index=df.index)).fillna("외과")
         self._cases = df
@@ -322,3 +330,33 @@ class InspireDataLoader:
         if for_pending:
             result = _normalize_for_pending(result, "drug_time", "potassium_time")
         return result
+
+    def get_r4_df(self, for_pending: bool = False) -> pd.DataFrame:
+        """R4: CPB 사용 수술 후 칼륨 24h 측정 여부"""
+        cases = self._load_cases()
+        eligible = cases[cases["cpb_off"].notna()].copy()
+
+        if eligible.empty:
+            return pd.DataFrame(columns=[
+                "patient_id", "age", "asa_class", "emergency_surgery",
+                "ward", "cpb_on_time", "cpb_off_time", "dialysis", "potassium_time"
+            ])
+
+        eligible = eligible.rename(columns={"asa": "asa_class", "emergency": "emergency_surgery"})
+        eligible["asa_class"] = eligible["asa_class"].fillna(1).astype(int)
+        eligible["emergency_surgery"] = eligible["emergency_surgery"].fillna(False).astype(bool)
+        eligible["patient_id"] = eligible["case_id"].astype(str)
+        eligible["dialysis"] = False
+
+        trigger_map = dict(zip(eligible["case_id"], eligible["cpb_off"]))
+        k = self._first_lab_in_window(trigger_map, self.LAB_POTASSIUM, 24)
+        eligible["potassium_time"] = eligible["case_id"].map(k.to_dict() if not k.empty else {})
+
+        result = eligible[[
+            "patient_id", "age", "asa_class", "emergency_surgery",
+            "ward", "cpb_on", "cpb_off", "dialysis", "potassium_time"
+        ]].rename(columns={"cpb_on": "cpb_on_time", "cpb_off": "cpb_off_time"})
+
+        if for_pending:
+            result = _normalize_for_pending(result, "cpb_off_time", "potassium_time")
+        return result.reset_index(drop=True)
