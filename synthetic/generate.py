@@ -64,3 +64,24 @@ def make_r2(n: int = 150) -> pd.DataFrame:
     )
 
     return df
+
+
+def make_r3(n: int = 120) -> pd.DataFrame:
+    drugs = ["furosemide", "enalapril", "lisinopril", "spironolactone"]
+    df = _base_patients(n)
+    now = pd.Timestamp.now()
+
+    df["drug_name"] = RNG.choice(drugs, n, p=[0.35, 0.25, 0.25, 0.15])
+    drug_hours_ago = RNG.uniform(0, 72, n)
+    df["drug_time"] = now - pd.to_timedelta(drug_hours_ago, unit="h")
+    df["dialysis"] = RNG.random(n) < 0.03
+
+    # 칼륨 측정: Uijtendaal 2011 — 입원 중 33~44%가 한 번도 미측정
+    measured = RNG.random(n) < 0.60
+    df["potassium_time"] = pd.NaT
+    df.loc[measured, "potassium_time"] = (
+        df.loc[measured, "drug_time"]
+        + pd.to_timedelta(RNG.uniform(4, 48, measured.sum()), unit="h")
+    )
+
+    return df

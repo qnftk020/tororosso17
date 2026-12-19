@@ -21,4 +21,11 @@ st.markdown("""
 왼쪽 사이드바에서 화면을 선택하세요.
 """)
 
-st.info("현재 합성 데이터로 실행 중입니다. `data/` 폴더에 INSPIRE CSV를 넣으면 실제 집계로 전환됩니다.", icon="ℹ️")
+from pathlib import Path
+from packs.data_loader import InspireDataLoader
+
+DATA_DIR = Path(__file__).parent / "data"
+if InspireDataLoader.available(DATA_DIR):
+    st.success("INSPIRE 데이터 감지됨 — 실제 데이터로 실행 중입니다.", icon="📊")
+else:
+    st.info("합성 데이터로 실행 중. `data/` 폴더에 INSPIRE CSV(cases, labs, medications)를 넣으면 실제 집계로 전환됩니다.", icon="ℹ️")
