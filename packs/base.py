@@ -5,11 +5,10 @@ import pandas as pd
 
 
 class ActionTag(str, Enum):
-    PLAN_LAB = "plan_lab"       # Pre-op: 수술 후 검사 계획 초안
-    STAT_LAB = "stat_lab"       # Post-op 트리거 B: 신규 약물 후 72h 신속 검사
-    REPEAT_LAB = "repeat_lab"   # Post-op 트리거 A: K+ 이상 반복 측정
-    CONSULT_REQ = "consult_req" # 협진 요청 예비 태깅 (Layer 3 확정 후 활성)
-    TBD = "tbd"                 # 미확정 fallback
+    CONSULT_REQ   = "consult_req"   # 협진요청: 다른 과 협진이 필요한 경우
+    MONITORING    = "monitoring"    # 모니터링 필요: 경과 관찰·반복 측정
+    ACTION_NEEDED = "action_needed" # 조치 필요: 즉각적 처치 고려
+    TBD           = "tbd"           # 미확정 fallback
 
 
 @dataclass

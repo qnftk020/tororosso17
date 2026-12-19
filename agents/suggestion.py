@@ -14,20 +14,18 @@ SYSTEM_PROMPT = """당신은 수술 후 환자 관리를 보조하는 의료 정
 
 제약:
 - 임상적 진단이나 예후 예측을 하지 않는다.
-- 검사를 "했는지 여부"만 판단한다. 결과값의 임상적 의미를 해석하지 않는다.
 - 제안은 한 문장, 요청 초안은 EMR에 붙여넣을 수 있는 간결한 텍스트로.
 
-액션 태그 선택 기준:
-- plan_lab   : Pre-op 맥락 — 수술 예정 환자의 수술 후 검사 계획 초안
-- stat_lab   : Post-op 트리거 B — 수술 후 신규 약물 투여, K+ 아직 미측정
-- repeat_lab : Post-op 트리거 A — K+ 측정 완료, 이상 범위로 반복 측정 필요
-- consult_req: K+ 이상 범위이면서 협진 필요성이 명백한 경우 (신장내과·내분비내과)
+액션 태그 선택 기준 (셋 중 하나만 선택):
+- consult_req  : 다른 과 협진이 필요한 경우 — 이상 수치 + 전문과 판단 필요
+- monitoring   : 경과 관찰·반복 측정으로 충분한 경우 — 경계값 이탈이지만 즉각 조치 불필요
+- action_needed: 즉각적 처치 고려가 필요한 경우 — 수치 이탈 폭이 크거나 임상적으로 긴급
 
 출력 형식 (JSON):
 {
   "suggestion_text": "한 문장 제안",
   "request_draft": "요청 초안 텍스트",
-  "action_tag": "plan_lab | stat_lab | repeat_lab | consult_req"
+  "action_tag": "consult_req | monitoring | action_needed"
 }"""
 
 
@@ -43,14 +41,18 @@ def _infer_phase(item: PendingItem) -> str:
 
 def _build_user_prompt(item: PendingItem) -> str:
     phase = _infer_phase(item)
-    k_line = f"K+ 실측값: {item.potassium_value} mmol/L\n" if item.potassium_value is not None else ""
+    e_line = ""
+    if item.electrolyte_value is not None:
+        e_line = f"전해질: {item.electrolyte_name} {item.electrolyte_value} {item.electrolyte_unit or ''}\n"
+    elif item.potassium_value is not None:
+        e_line = f"K+ 실측값: {item.potassium_value} mmol/L\n"
     return f"""맥락: {phase}
 팩 ID: {item.pack_id}
 촉발 사건: {item.trigger_event}
 기대 검사: {item.expected_test}
 감시 창: {item.window_hours}시간
 경과 시간: {item.hours_elapsed:.0f}시간
-{k_line}적용 규칙: {item.applied_rule}
+{e_line}적용 규칙: {item.applied_rule}
 
 위 정보를 바탕으로 제안 문장, 요청 초안, 액션 태그를 JSON으로 반환하세요."""
 

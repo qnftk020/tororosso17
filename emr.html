@@ -1536,11 +1536,10 @@ let achaActive = false;
 let achaData = { preop: [], postop: [] };
 
 const ACTION_TAG_LABEL = {
-  plan_lab:   {text:"계획",    color:"#d9822b"},
-  stat_lab:   {text:"신속검사",color:"#c8312b"},
-  repeat_lab: {text:"반복측정",color:"#1f5fbf"},
-  consult_req:{text:"협진",   color:"#2e8b57"},
-  tbd:        {text:"미정",   color:"#7a8594"},
+  consult_req:  {text:"협진요청",    color:"#2e8b57"},
+  monitoring:   {text:"모니터링 필요", color:"#1f5fbf"},
+  action_needed:{text:"조치 필요",   color:"#c8312b"},
+  tbd:          {text:"미정",        color:"#7a8594"},
 };
 function actionTagBadge(tag) {
   const t = ACTION_TAG_LABEL[tag] || ACTION_TAG_LABEL.tbd;
@@ -1571,8 +1570,8 @@ async function fetchAchaData() {
       fetch(`${ACHA_API}/api/preop?ai=true`),
       fetch(`${ACHA_API}/api/postop?ai=true`)
     ]);
-    achaData.preop  = (await preRes.json()).items.map(i => ({...i, _status:"pending", _note:""}));
-    achaData.postop = (await postRes.json()).items.map(i => ({...i, _status:"pending"}));
+    achaData.preop  = (await preRes.json()).items.map(i => ({...i, _status:"pending", _note:"", _is_preop: true}));
+    achaData.postop = (await postRes.json()).items.map(i => ({...i, _status:"pending", _is_preop: false}));
     injectAchaDots();
     const total = achaData.preop.length + achaData.postop.length;
     document.getElementById("achaBadge").style.display = total > 0 ? "inline" : "none";
@@ -1593,9 +1592,9 @@ let _achaPtMap = {}; // emrId → achaPatientId
 function injectAchaDots() {
   clearAchaDots();
 
-  // 환자별 그룹핑 (preop + postop 통합)
+  // 이상치(postop) 항목만 뱃지에 표시
   const byPt = {};
-  [...achaData.preop, ...achaData.postop].forEach(item => {
+  achaData.postop.forEach(item => {
     (byPt[item.patient_id] = byPt[item.patient_id] || []).push(item);
   });
   const achaIds = Object.keys(byPt);
@@ -1673,7 +1672,9 @@ const ELEC_RANGES = {
 
 function _renderPopoverItem(item, idx, type) {
   if (item._status !== "pending") {
-    const done = item._status === "confirmed" ? "✅ 확인됨" : `❌ 제외됨 · ${item._note||""}`;
+    const done = item._status === "confirmed"
+      ? (item._is_preop ? "✅ 계획 확정됨" : "✅ 확인됨")
+      : `❌ 제외됨 · ${item._note||""}`;
     return `<div class="acha-pitem" style="opacity:.5;color:#637083">${done} · 환자 ${item.patient_id}</div>`;
   }
   const eName = item.electrolyte_name || (item.potassium_value != null ? "K" : null);
@@ -1700,7 +1701,7 @@ function _renderPopoverItem(item, idx, type) {
       ? `<div class="acha-pitem-consult">🏥 협진 고려 → <b>${item.consult_dept}</b><br><span style="color:#7a4030;font-size:10.5px">${item.routing_reason||""}</span></div>`
       : ""}
     <div class="acha-pitem-acts">
-      <button class="ap-confirm" onclick="achaPopAct('${type}',${idx},'confirmed')">✅ 확인</button>
+      <button class="ap-confirm" onclick="achaPopAct('${type}',${idx},'confirmed')">${item._is_preop ? "✅ 계획 확정" : "✅ 확인"}</button>
       <button class="ap-exclude" onclick="achaPopToggleExclude('${type}',${idx})">❌ 제외</button>
     </div>
     <input class="acha-reason-input" id="areason_${type}_${idx}"
