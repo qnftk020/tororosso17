@@ -3,6 +3,9 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
+from dotenv import load_dotenv
+load_dotenv()
+
 import streamlit as st
 from packs import REGISTRY
 from synthetic.generate import make_r1, make_r2
@@ -12,7 +15,7 @@ st.title("놓친 검사 제안")
 st.caption("어떤 검사를 언제 더하면 되는지 한 문장 제안과 요청 초안")
 
 # --- AI 에이전트 사용 여부 토글 ---
-use_ai = st.toggle("AI 에이전트 사용 (Layer 2·3)", value=False,
+use_ai = st.toggle("AI 에이전트 사용 (Layer 2·3)", value=True,
                    help="OFF: 템플릿 기반 제안 / ON: claude-opus-5-5 호출")
 
 if use_ai:
