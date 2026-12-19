@@ -8,7 +8,7 @@ load_dotenv()
 
 import streamlit as st
 from packs import REGISTRY
-from synthetic.generate import make_r1, make_r2
+from synthetic.generate import make_r1, make_r2, make_r3
 
 st.set_page_config(page_title="놓친 검사 제안", layout="wide")
 st.title("놓친 검사 제안")
@@ -25,7 +25,7 @@ if use_ai:
         st.warning("API Key를 입력하면 AI 에이전트가 활성화됩니다.")
         use_ai = False
 
-DATA_MAP = {"R1": make_r1(), "R2": make_r2()}
+DATA_MAP = {"R1": make_r1(), "R2": make_r2(), "R3": make_r3()}
 
 # Layer 1: 스크리닝
 all_items = []

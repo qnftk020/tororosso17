@@ -1,13 +1,13 @@
 """
 Layer 2 — Suggestion Agent
 PendingItem을 받아 제안 문장 + 요청 초안 + 액션 태그를 생성한다.
-모델: claude-opus-5-5
+모델: Claude on AWS Bedrock
 """
 import json
-import anthropic
+from anthropic import AnthropicBedrock
 from packs.base import PendingItem, ActionTag
 
-MODEL = "claude-opus-5-5"
+MODEL = "us.anthropic.claude-sonnet-4-5-20250514-v1:0"
 
 SYSTEM_PROMPT = """당신은 수술 후 환자 관리를 보조하는 의료 정보 도구입니다.
 규칙 기반 스크리닝 결과를 받아, 의료진이 다음에 취할 행동을 간결하게 제안합니다.
