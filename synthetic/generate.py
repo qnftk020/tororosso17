@@ -85,3 +85,64 @@ def make_r3(n: int = 120) -> pd.DataFrame:
     )
 
     return df
+
+
+def make_r3_preop(n: int = 80) -> pd.DataFrame:
+    """Pre-op: 수술 예정 환자. 현재 R3 약물 복용 중 여부 포함."""
+    drugs = ["furosemide", "enalapril", "lisinopril", "spironolactone"]
+    df = _base_patients(n)
+    now = pd.Timestamp.now()
+
+    surgery_hours = RNG.uniform(1, 48, n)
+    df["surgery_scheduled_time"] = now + pd.to_timedelta(surgery_hours, unit="h")
+    df["surgery_type"] = RNG.choice(["대장절제술", "담낭절제술", "위절제술", "척추고정술"], n)
+
+    has_drug = RNG.random(n) < 0.60
+    df["pre_med"] = None
+    df.loc[has_drug, "pre_med"] = RNG.choice(drugs, int(has_drug.sum()), p=[0.35, 0.25, 0.25, 0.15])
+    df["dialysis"] = RNG.random(n) < 0.03
+
+    return df
+
+
+def make_r3_postop(n: int = 80) -> pd.DataFrame:
+    """Post-op: 수술 후 환자. 칼륨 측정값 + 수술 후 신규 약물 포함."""
+    drugs = ["furosemide", "enalapril", "lisinopril", "spironolactone"]
+    df = _base_patients(n)
+    now = pd.Timestamp.now()
+
+    exit_hours_ago = RNG.uniform(6, 72, n)
+    df["or_exit_time"] = now - pd.to_timedelta(exit_hours_ago, unit="h")
+    df["dialysis"] = RNG.random(n) < 0.03
+
+    measured = RNG.random(n) < 0.65
+    df["potassium_measured"] = measured
+    df["potassium_time"] = pd.NaT
+    df["potassium_value"] = None
+
+    categories = RNG.choice(["low", "normal", "high"], int(measured.sum()), p=[0.15, 0.70, 0.15])
+    actual_values = []
+    for cat in categories:
+        if cat == "low":
+            actual_values.append(round(float(RNG.uniform(2.8, 3.4)), 1))
+        elif cat == "high":
+            actual_values.append(round(float(RNG.uniform(5.6, 6.2)), 1))
+        else:
+            actual_values.append(round(float(RNG.uniform(3.5, 5.4)), 1))
+
+    df.loc[measured, "potassium_value"] = actual_values
+    df.loc[measured, "potassium_time"] = (
+        df.loc[measured, "or_exit_time"]
+        + pd.to_timedelta(RNG.uniform(4, 48, int(measured.sum())), unit="h")
+    )
+
+    new_drug = RNG.random(n) < 0.30
+    df["post_op_drug"] = None
+    df["post_op_drug_time"] = pd.NaT
+    df.loc[new_drug, "post_op_drug"] = RNG.choice(drugs, int(new_drug.sum()), p=[0.35, 0.25, 0.25, 0.15])
+    df.loc[new_drug, "post_op_drug_time"] = (
+        df.loc[new_drug, "or_exit_time"]
+        + pd.to_timedelta(RNG.uniform(2, 36, int(new_drug.sum())), unit="h")
+    )
+
+    return df

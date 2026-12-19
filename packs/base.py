@@ -5,8 +5,11 @@ import pandas as pd
 
 
 class ActionTag(str, Enum):
-    # Layer 2 (SuggestionAgent)가 채움 — 확정 전 TBD
-    TBD = "tbd"
+    PLAN_LAB = "plan_lab"       # Pre-op: 수술 후 검사 계획 초안
+    STAT_LAB = "stat_lab"       # Post-op 트리거 B: 신규 약물 후 72h 신속 검사
+    REPEAT_LAB = "repeat_lab"   # Post-op 트리거 A: K+ 이상 반복 측정
+    CONSULT_REQ = "consult_req" # 협진 요청 예비 태깅 (Layer 3 확정 후 활성)
+    TBD = "tbd"                 # 미확정 fallback
 
 
 @dataclass
@@ -25,6 +28,10 @@ class PendingItem:
     action_tag: ActionTag = ActionTag.TBD
     suggestion_text: Optional[str] = None
     request_draft: Optional[str] = None
+    # 트리거 약물명 (트리거 B에서 채움 — 트리거 A는 None)
+    trigger_drug: Optional[str] = None
+    # Post-op 결과값 필드 (R3: 칼륨 실측값)
+    potassium_value: Optional[float] = None
     # Layer 3 출력 필드 (RoutingAgent가 채움)
     needs_consult: Optional[bool] = None
     consult_dept: Optional[str] = None

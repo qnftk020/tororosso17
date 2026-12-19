@@ -16,14 +16,7 @@ st.caption("어떤 검사를 언제 더하면 되는지 한 문장 제안과 요
 
 # --- AI 에이전트 사용 여부 토글 ---
 use_ai = st.toggle("AI 에이전트 사용 (Layer 2·3)", value=True,
-                   help="OFF: 템플릿 기반 제안 / ON: claude-opus-5-5 호출")
-
-if use_ai:
-    api_key = st.text_input("Anthropic API Key", type="password",
-                            value=os.environ.get("ANTHROPIC_API_KEY", ""))
-    if not api_key:
-        st.warning("API Key를 입력하면 AI 에이전트가 활성화됩니다.")
-        use_ai = False
+                   help="OFF: 템플릿 기반 제안 / ON: AWS Bedrock Claude 호출")
 
 DATA_MAP = {"R1": make_r1(), "R2": make_r2(), "R3": make_r3()}
 
@@ -34,15 +27,30 @@ for pack_id, PackClass in REGISTRY.items():
     items = pack.evaluate(DATA_MAP[pack_id])
     all_items.extend(items)
 
-# Layer 2·3: AI 에이전트 (use_ai=True일 때만)
+# Layer 2·3: AI 에이전트 (use_ai=True일 때만, 팩당 상위 10건만)
+AI_LIMIT_PER_PACK = 10
+
 if use_ai and all_items:
     from agents.suggestion import SuggestionAgent
     from agents.routing import RoutingAgent
 
-    with st.spinner("Layer 2: 제안 생성 중…"):
-        all_items = SuggestionAgent(api_key=api_key).process(all_items)
-    with st.spinner("Layer 3: 협진 라우팅 판단 중…"):
-        all_items = RoutingAgent(api_key=api_key).process(all_items)
+    by_pack_tmp: dict = {}
+    for item in all_items:
+        by_pack_tmp.setdefault(item.pack_id, []).append(item)
+
+    ai_items = []
+    for items in by_pack_tmp.values():
+        ai_items.extend(items[:AI_LIMIT_PER_PACK])
+
+    n = len(ai_items)
+    with st.spinner(f"Layer 2: 제안 생성 중… ({n}건)"):
+        ai_items = SuggestionAgent().process(ai_items)
+    with st.spinner(f"Layer 3: 협진 라우팅 판단 중… ({n}건)"):
+        ai_items = RoutingAgent().process(ai_items)
+
+    ai_ids = {(i.pack_id, i.patient_id) for i in ai_items}
+    rest = [i for i in all_items if (i.pack_id, i.patient_id) not in ai_ids]
+    all_items = ai_items + rest
 
 # --- 화면 렌더링 ---
 by_pack: dict = {}

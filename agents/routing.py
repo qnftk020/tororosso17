@@ -1,21 +1,41 @@
 """
 Layer 3 — Routing Agent
 Layer 2 결과를 받아 협진 필요 여부 + 라우팅 대상 과를 결정한다.
-모델: claude-opus-5-5
-
-라우팅 조건: AIDLC 세션을 통해 팀과 확정 예정 (TODO)
+모델: Claude on AWS Bedrock
 """
 import json
-import anthropic
+from anthropic import AnthropicBedrock
 from packs.base import PendingItem
 
-MODEL = "claude-opus-5-5"
+MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
-# TODO: AIDLC 세션 완료 후 각 팩별 라우팅 조건을 여기에 채운다.
-# 형식: { pack_id: { dept: str, trigger_condition: str } }
+# R3 약물 계열 분류 (고칼륨 위험 vs 저칼륨 위험)
+_ACE_INHIBITORS = {"enalapril", "lisinopril"}   # K+ 보존 계열 → 고칼륨 위험
+_K_SPARING = {"spironolactone"}                  # K+ 보존 계열 → 고칼륨 위험
+_LOOP_DIURETICS = {"furosemide"}                 # K+ 배출 계열 → 저칼륨 위험
+
+# R3 라우팅 조건 (수치 + 약물 복합, AIDLC 세션 2026-12-19 확정)
 ROUTING_RULES: dict = {
-    # "R1": {"dept": "심장내과", "trigger_condition": "TBD"},
-    # "R2": {"dept": "신장내과", "trigger_condition": "TBD"},
+    "R3": {
+        "high_k_threshold": 5.5,
+        "low_k_threshold": 3.5,
+        "high_k": {
+            "dept": "신장내과",
+            "reason": "고칼륨혈증 — 약물 유발 전해질 이상, 신기능 모니터링 필요",
+        },
+        "low_k_loop": {
+            "drugs": list(_LOOP_DIURETICS),
+            "dept": "신장내과",
+            "reason": "푸로세미드 유발 저칼륨혈증 — 보충 프로토콜 및 용량 조정 필요",
+        },
+        "low_k_renin_aldosterone": {
+            "drugs": list(_ACE_INHIBITORS | _K_SPARING),
+            "dept": "내분비내과",
+            "reason": "K+ 보존 약물 투여 중 저칼륨 — 기대와 반대, 레닌-알도스테론 축 이상 의심",
+        },
+    },
+    # "R1": TBD — 심장내과
+    # "R2": TBD — 신장내과
 }
 
 SYSTEM_PROMPT = """당신은 수술 후 환자 관리를 보조하는 의료 정보 도구입니다.
@@ -34,12 +54,51 @@ SYSTEM_PROMPT = """당신은 수술 후 환자 관리를 보조하는 의료 정
 }"""
 
 
+def _route_r3_deterministic(item: PendingItem) -> dict | None:
+    """K+ 실측값이 있을 때 R3 규칙 기반 판단. 없으면 None 반환(LLM 판단으로 위임)."""
+    if item.potassium_value is None:
+        return None
+
+    r = ROUTING_RULES["R3"]
+    k = item.potassium_value
+    drug = item.trigger_drug  # None이면 약물 계열 분기 불가 (트리거 A)
+
+    if k > r["high_k_threshold"]:
+        return {
+            "needs_consult": True,
+            "consult_dept": r["high_k"]["dept"],
+            "routing_reason": f"K+ {k} mmol/L — {r['high_k']['reason']}",
+        }
+
+    if k < r["low_k_threshold"]:
+        if drug in (_ACE_INHIBITORS | _K_SPARING):
+            return {
+                "needs_consult": True,
+                "consult_dept": r["low_k_renin_aldosterone"]["dept"],
+                "routing_reason": f"K+ {k} mmol/L — {r['low_k_renin_aldosterone']['reason']}",
+            }
+        # 푸로세미드 또는 약물 정보 없음 → 신장내과 기본값
+        return {
+            "needs_consult": True,
+            "consult_dept": r["low_k_loop"]["dept"],
+            "routing_reason": f"K+ {k} mmol/L — {r['low_k_loop']['reason']}",
+        }
+
+    return {
+        "needs_consult": False,
+        "consult_dept": None,
+        "routing_reason": f"K+ {k} mmol/L — 정상 범위 (3.5~5.5 mmol/L), 협진 불필요",
+    }
+
+
 def _build_user_prompt(item: PendingItem) -> str:
     rules_text = json.dumps(ROUTING_RULES, ensure_ascii=False, indent=2)
+    k_line = f"K+ 실측값: {item.potassium_value} mmol/L" if item.potassium_value is not None else "K+ 실측값: 없음"
     return f"""팩 ID: {item.pack_id}
 촉발 사건: {item.trigger_event}
 기대 검사: {item.expected_test}
 경과 시간: {item.hours_elapsed:.0f}시간
+{k_line}
 적용 규칙: {item.applied_rule}
 Layer 2 제안: {item.suggestion_text or "(미생성)"}
 
@@ -49,12 +108,21 @@ Layer 2 제안: {item.suggestion_text or "(미생성)"}
 협진 필요 여부를 JSON으로 반환하세요."""
 
 
-def run(item: PendingItem, client: anthropic.Anthropic) -> PendingItem:
+def run(item: PendingItem, client: AnthropicBedrock) -> PendingItem:
     """PendingItem을 받아 Layer 3 필드(needs_consult, consult_dept, routing_reason)를 채워 반환."""
+    # R3: K+ 실측값이 있으면 규칙 기반으로 직접 판단 (LLM 미호출)
+    if item.pack_id == "R3":
+        result = _route_r3_deterministic(item)
+        if result is not None:
+            item.needs_consult = result["needs_consult"]
+            item.consult_dept = result.get("consult_dept")
+            item.routing_reason = result["routing_reason"]
+            return item
+
+    # R3 K+ 미측정 또는 R1·R2: LLM 판단
     if not ROUTING_RULES:
-        # 라우팅 조건 미확정 시 기본값
         item.needs_consult = False
-        item.routing_reason = "라우팅 조건 미확정 (AIDLC 세션 필요)"
+        item.routing_reason = "라우팅 조건 미확정"
         return item
 
     response = client.messages.create(
@@ -78,8 +146,8 @@ def run(item: PendingItem, client: anthropic.Anthropic) -> PendingItem:
 
 
 class RoutingAgent:
-    def __init__(self, api_key: str | None = None):
-        self.client = anthropic.Anthropic(api_key=api_key)
+    def __init__(self):
+        self.client = AnthropicBedrock()
 
     def process(self, items: list[PendingItem]) -> list[PendingItem]:
         return [run(item, self.client) for item in items]

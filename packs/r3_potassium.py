@@ -2,6 +2,8 @@ import pandas as pd
 from packs.base import BasePack, PendingItem
 
 POTASSIUM_DRUGS = {"furosemide", "enalapril", "lisinopril", "spironolactone"}
+POTASSIUM_HIGH = 5.5
+POTASSIUM_LOW = 3.5
 
 
 class R3PotassiumPack(BasePack):
@@ -42,6 +44,66 @@ class R3PotassiumPack(BasePack):
                 window_hours=self.window_hours,
                 hours_elapsed=elapsed,
                 applied_rule=rule_note,
+            ))
+
+        return items
+
+    def evaluate_postop(self, df: pd.DataFrame) -> list[PendingItem]:
+        """Post-op 플로우: 트리거 A(K+ 이상 범위) + 트리거 B(신규 약물 72h 이내)."""
+        items = []
+        now = pd.Timestamp.now()
+
+        # 트리거 A: K+ 측정 완료 + 이상 범위 → 반복 측정 필요
+        mask_a = (
+            df["potassium_value"].notna()
+            & (
+                (df["potassium_value"].astype(float) > POTASSIUM_HIGH) |
+                (df["potassium_value"].astype(float) < POTASSIUM_LOW)
+            )
+            & (df["dialysis"] == False)
+        )
+        for _, row in df[mask_a].iterrows():
+            k = float(row["potassium_value"])
+            elapsed = (now - row["potassium_time"]).total_seconds() / 3600
+            if k > POTASSIUM_HIGH:
+                rule_note = f"K+ {k} > {POTASSIUM_HIGH}: 반복 측정 + 신장내과 협진 고려"
+                direction = "고칼륨"
+            else:
+                rule_note = f"K+ {k} < {POTASSIUM_LOW}: 반복 측정 + 보충 여부 확인"
+                direction = "저칼륨"
+            items.append(PendingItem(
+                patient_id=str(row["patient_id"]),
+                pack_id=self.pack_id,
+                trigger_event=f"K+ {k} mmol/L 측정 ({direction})",
+                trigger_time=row["potassium_time"],
+                expected_test="칼륨 반복 측정",
+                window_hours=24,
+                hours_elapsed=elapsed,
+                applied_rule=rule_note,
+                potassium_value=k,
+            ))
+
+        # 트리거 B: 수술 후 신규 R3 약물 투여 + 72h 이내, K+ 미측정
+        mask_b = (
+            df["post_op_drug"].fillna("").str.lower().isin(POTASSIUM_DRUGS)
+            & (df["dialysis"] == False)
+            & df["post_op_drug_time"].notna()
+            & (~df["potassium_measured"].fillna(False))
+        )
+        for _, row in df[mask_b].iterrows():
+            elapsed = (now - row["post_op_drug_time"]).total_seconds() / 3600
+            if elapsed > self.window_hours:
+                continue
+            items.append(PendingItem(
+                patient_id=str(row["patient_id"]),
+                pack_id=self.pack_id,
+                trigger_event=f"{row['post_op_drug']} 수술 후 신규 추가",
+                trigger_time=row["post_op_drug_time"],
+                expected_test=self.expected_test,
+                window_hours=self.window_hours,
+                hours_elapsed=elapsed,
+                applied_rule="수술 후 R3 약물 신규 투여 — 72h 내 칼륨 측정 필요",
+                trigger_drug=str(row["post_op_drug"]).lower(),
             ))
 
         return items
