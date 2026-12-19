@@ -1644,7 +1644,11 @@ function showAchaPopover(anchor, items, type) {
   pop.style.left = Math.min(rect.left, window.innerWidth - 320) + "px";
   pop.style.top  = (rect.bottom + 8) + "px";
 
-  const label = type === "postop" ? "Post-op · K+ 이상 감지" : "Pre-op · 계획 필요";
+  const hasPostop = items.some(i => i.pack_id && i.potassium_value != null);
+  const hasPreop  = items.some(i => i.pack_id && i.potassium_value == null);
+  const label = hasPostop && hasPreop ? "Pre/Post-op 혼합"
+              : hasPostop ? "Post-op · K+ 이상 감지"
+              : "Pre-op · 계획 필요";
   pop.innerHTML = `
     <div class="acha-popover-arr"></div>
     <div class="acha-popover-hd">
@@ -1675,7 +1679,7 @@ function _renderPopoverItem(item, idx, type) {
 
   return `<div class="acha-pitem" id="apitem_${type}_${idx}">
     <div class="acha-pitem-row">
-      <span class="flag f-grn">R3</span>
+      <span class="flag f-grn">${item.pack_id||"R?"}</span>
       ${actionTagBadge(item.action_tag)}
       <b>환자 ${item.patient_id}</b>
       ${kText}
