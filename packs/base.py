@@ -1,6 +1,12 @@
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Optional
 import pandas as pd
+
+
+class ActionTag(str, Enum):
+    # Layer 2 (SuggestionAgent)가 채움 — 확정 전 TBD
+    TBD = "tbd"
 
 
 @dataclass
@@ -15,9 +21,19 @@ class PendingItem:
     applied_rule: str         # 적용 규칙 한 줄 설명
     status: str = "pending"   # pending | ordered | deferred
     defer_reason: Optional[str] = None
+    # Layer 2 출력 필드 (SuggestionAgent가 채움)
+    action_tag: ActionTag = ActionTag.TBD
+    suggestion_text: Optional[str] = None
+    request_draft: Optional[str] = None
+    # Layer 3 출력 필드 (RoutingAgent가 채움)
+    needs_consult: Optional[bool] = None
+    consult_dept: Optional[str] = None
+    routing_reason: Optional[str] = None
 
     @property
     def suggestion(self) -> str:
+        if self.suggestion_text:
+            return self.suggestion_text
         return f"다음 채혈에 {self.expected_test} 추가 (퇴실 후 {self.hours_elapsed:.0f}시간 경과)"
 
 
