@@ -17,20 +17,24 @@ st.caption("감시 창 안에 기대 검사가 없는 환자 — 의료진이 �
 DATA_DIR = Path(__file__).parent.parent / "data"
 USE_INSPIRE = InspireDataLoader.available(DATA_DIR)
 
+SYNTHETIC_FALLBACK = {
+    "R1": make_r1,
+    "R2": make_r2,
+    "R3": make_r3,
+}
+
 if USE_INSPIRE:
     loader = InspireDataLoader(DATA_DIR)
-    st.info("INSPIRE 데이터 사용 중 (최근 미측정 케이스를 현재 시각 기준으로 표시)", icon="📊")
-    DATA_MAP = {
-        "R1": lambda: loader.get_r1_df(for_pending=True),
-        "R2": lambda: loader.get_r2_df(for_pending=True),
-        "R3": lambda: loader.get_r3_df(for_pending=True),
-    }
-else:
-    DATA_MAP = {
-        "R1": make_r1,
-        "R2": make_r2,
-        "R3": make_r3,
-    }
+
+def _get_df(pack_id: str, for_pending: bool = True):
+    """INSPIRE 데이터가 비어있으면 합성 데이터로 fallback."""
+    if not USE_INSPIRE:
+        return SYNTHETIC_FALLBACK[pack_id]()
+    getter = getattr(loader, f"get_{pack_id.lower()}_df")
+    df = getter(for_pending=for_pending)
+    if df.empty:
+        return SYNTHETIC_FALLBACK[pack_id]()
+    return df
 
 enabled_packs = st.multiselect(
     "활성 팩",
@@ -39,12 +43,25 @@ enabled_packs = st.multiselect(
     format_func=lambda k: f"{k} · {REGISTRY[k]().name}",
 )
 
+# 데이터 소스 표시
+if USE_INSPIRE:
+    inspire_packs, synthetic_packs = [], []
+    for pid in enabled_packs:
+        getter = getattr(loader, f"get_{pid.lower()}_df")
+        df_check = getter(for_pending=True)
+        (inspire_packs if not df_check.empty else synthetic_packs).append(pid)
+    msg = ""
+    if inspire_packs:
+        msg += f"**{', '.join(inspire_packs)}**: Synthetic INSPIRE 데이터 (미측정 케이스를 현재 시각 기준으로 표시)"
+    if synthetic_packs:
+        msg += f"  \n**{', '.join(synthetic_packs)}**: 합성 데이터 (해당 약물 없음)"
+    if msg:
+        st.info(msg, icon="📊")
+
 rows = []
 for pack_id in enabled_packs:
-    if pack_id not in DATA_MAP:
-        continue
     try:
-        df = DATA_MAP[pack_id]()
+        df = _get_df(pack_id)
         pack = REGISTRY[pack_id]()
         items = pack.evaluate(df)
         for item in items:
